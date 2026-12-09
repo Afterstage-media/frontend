@@ -10,6 +10,16 @@ const isUtcDateOnly = (date) =>
   date.getUTCSeconds() === 0 &&
   date.getUTCMilliseconds() === 0;
 
+const civilDateParts = (date) =>
+  isUtcDateOnly(date)
+    ? [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()]
+    : [date.getFullYear(), date.getMonth(), date.getDate()];
+
+const civilDateKey = (date) => {
+  const [year, month, day] = civilDateParts(date);
+  return year * 10000 + (month + 1) * 100 + day;
+};
+
 const eventDateOptions = (date, options) => ({
   ...options,
   ...(isUtcDateOnly(date) ? { timeZone: "UTC" } : {}),
@@ -45,16 +55,24 @@ export function eventMatchesDateRange(event, range, now = new Date()) {
   const endDate = toDate(event.endsAt) ?? dates.at(-1);
   if (!dates.length || !endDate || endDate < now) return false;
 
-  const endOfToday = new Date(now);
-  endOfToday.setHours(23, 59, 59, 999);
-  const limit =
-    range === "today"
-      ? endOfToday
-      : range === "week"
-        ? new Date(endOfToday.setDate(endOfToday.getDate() + 7))
-        : new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-
   const isDiscreteSchedule = Array.isArray(event.dates) && event.dates.length > 1;
+  const [todayYear, todayMonth, todayDay] = civilDateParts(now);
+  const todayStart = new Date(todayYear, todayMonth, todayDay);
+  const endOfToday = new Date(todayStart);
+  endOfToday.setHours(23, 59, 59, 999);
+  const weekEnd = new Date(todayStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+  weekEnd.setHours(23, 59, 59, 999);
+  const [civilYear, civilMonth] = civilDateParts(now);
+  const endOfMonth = new Date(civilYear, civilMonth + 1, 0, 23, 59, 59, 999);
+  const limit = range === "today" ? endOfToday : range === "week" ? weekEnd : endOfMonth;
+
+  if (!isDiscreteSchedule && dates.length === 1 && isUtcDateOnly(dates[0]) && !event.endsAt) {
+    const key = civilDateKey(dates[0]);
+    const todayKey = civilDateKey(now);
+    const limitKey = civilDateKey(limit);
+    return key >= todayKey && key <= limitKey;
+  }
   return (
     dates.some((date) => date >= now && date <= limit) ||
     (!isDiscreteSchedule && Boolean(event.endsAt && dates[0] <= limit))
@@ -65,7 +83,13 @@ export function formatEventDates(event) {
   const dates = getEventDates(event);
   if (!dates.length) return "Fecha por confirmar";
   if (dates.length === 1 && event.endsAt) {
-    return `Del ${formatEventDateValue(dates[0])} al ${formatEventDateValue(event.endsAt)}`;
+    const startOptions = isUtcDateOnly(dates[0])
+      ? { dateStyle: "medium" }
+      : { dateStyle: "medium", timeStyle: "short" };
+    const endDate = toDate(event.endsAt);
+    const endOptions =
+      endDate && isUtcDateOnly(endDate) ? { dateStyle: "medium" } : { dateStyle: "medium", timeStyle: "short" };
+    return `Del ${formatEventDateValue(dates[0], startOptions)} al ${formatEventDateValue(event.endsAt, endOptions)}`;
   }
   if (dates.length === 1)
     return formatEventDateValue(
