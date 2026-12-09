@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../services/api.js";
-import { ErrorMessage, Layout } from "../components/Layout.jsx";
+import { ErrorMessage } from "../components/Layout.jsx";
 import "../styles/pages/instagram-preview.css";
 
 function safeMediaUrl(value) {
@@ -45,6 +45,9 @@ export function InstagramPreviewPage() {
     let active = true;
     setItem(null);
     setError("");
+    setActiveSlide(0);
+    setImageFailed(false);
+    setNotice("");
     api(`/api/content/${encodeURIComponent(id)}`)
       .then((value) => active && setItem(value))
       .catch((requestError) => active && setError(requestError.message))
@@ -64,10 +67,9 @@ export function InstagramPreviewPage() {
     }
   };
 
-  if (!item && !error) return <Layout><main className="ig-preview-page"><p role="status">Cargando borrador…</p></main></Layout>;
+  if (!item && !error) return <main className="ig-preview-page"><p role="status">Cargando borrador…</p></main>;
 
   return (
-    <Layout>
       <main className="ig-preview-page">
         <header className="ig-preview-toolbar">
           <div>
@@ -102,7 +104,7 @@ export function InstagramPreviewPage() {
               <div className={`ig-media ${isStory ? "ig-media-story" : ""}`}>
                 {asset && !imageFailed ? (
                   asset.mediaType === "video" ? (
-                    <video aria-label={asset.altText || item.title} controls muted playsInline preload="metadata" src={asset.url} />
+                    <video aria-label={asset.altText || item.title} controls muted onError={() => setImageFailed(true)} playsInline preload="metadata" src={asset.url} />
                   ) : (
                     <img alt={asset.altText || item.title || "Imagen de AfterStage"} onError={() => setImageFailed(true)} src={asset.url} />
                   )
@@ -111,9 +113,7 @@ export function InstagramPreviewPage() {
                 )}
                 {isStory && (
                   <div className="ig-story-overlay">
-                    <span className="ig-story-avatar">A</span><strong>afterstageok</strong><small>1 h</small>
-                    <p>{item.title}</p>
-                    {item.summary && <small>{item.summary}</small>}
+                    <span className="ig-story-avatar">A</span><strong>afterstageok</strong>
                   </div>
                 )}
                 {isCarousel && assets.length > 1 && (
@@ -134,10 +134,12 @@ export function InstagramPreviewPage() {
               {!isStory && (
                 <div className="ig-engagement">
                   <div className="ig-engagement-icons" aria-hidden="true"><span>♡</span><span>◯</span><span>➤</span><span>▱</span></div>
-                  <p className="ig-like-line"><b>Así empieza la conversación</b></p>
-                  <p className="ig-caption"><strong>afterstageok</strong> {item.instagramCopy || item.summary || "El copy todavía no está cargado."}</p>
+                  {item.instagramCopy ? (
+                    <p className="ig-caption"><strong>afterstageok</strong> {item.instagramCopy}</p>
+                  ) : (
+                    <p className="ig-copy-missing">Todavía no hay copy de Instagram.</p>
+                  )}
                   {asset?.credit && <p className="ig-credit">Foto: {asset.credit}</p>}
-                  <small className="ig-post-date">{item.createdAt ? new Date(item.createdAt).toLocaleDateString("es-AR", { day: "numeric", month: "long" }) : "vista de borrador"}</small>
                 </div>
               )}
             </article>
@@ -150,6 +152,5 @@ export function InstagramPreviewPage() {
         )}
         {notice && <p className="ig-preview-notice" role="status">{notice}</p>}
       </main>
-    </Layout>
   );
 }
