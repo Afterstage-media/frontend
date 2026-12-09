@@ -127,6 +127,11 @@ function ContentCard({ item }) {
             <Link className="admin-record-cta" to={`${editorPath}?mode=instagram`}>
               Editar publicación <span aria-hidden="true">↗</span>
             </Link>
+            {isSocialOnly && (
+              <Link className="admin-record-cta" to={`${editorPath}?mode=workflow`}>
+                Estado y publicación <span aria-hidden="true">↗</span>
+              </Link>
+            )}
           </div>
         )}
         {!hasWebsite && !hasInstagram && (
@@ -902,9 +907,10 @@ function ContentEditorPage() {
         </section>
       </Layout>
     );
+  const requestedMode = searchParams.get("mode");
   const socialMode =
-    searchParams.get("mode") === "instagram" ||
-    (item.channels?.includes("instagram") && !item.channels?.includes("website"));
+    requestedMode !== "workflow" &&
+    (requestedMode === "instagram" || (item.channels?.includes("instagram") && !item.channels?.includes("website")));
   if (socialMode) return <SocialComposer publication={item} />;
   const saveCurrent = async () => {
     if (!formRef.current) return;
