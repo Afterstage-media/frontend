@@ -81,7 +81,14 @@ export function App() {
         <Route path="/admin/usuarios" element={<UserManagementPage />} />
         <Route path="/admin/nueva" element={<NewContentPage />} />
         <Route path="/admin/contenido/:id" element={<ContentPage />} />
-        <Route path="/preview/:id" element={<AuthGate allowedRoles={["admin", "editor", "auditor"]}><InstagramPreviewPage /></AuthGate>} />
+        <Route
+          path="/preview/:id"
+          element={
+            <AuthGate allowedRoles={["admin", "editor", "auditor"]}>
+              <InstagramPreviewPage />
+            </AuthGate>
+          }
+        />
         <Route path="/admin/prensa" element={<PressPage />} />
         <Route path="/admin/correo" element={<MailboxPage />} />
         <Route path="/admin/plataforma" element={<AdminPlatformPage />} />
