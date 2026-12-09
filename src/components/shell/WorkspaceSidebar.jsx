@@ -118,6 +118,7 @@ export function WorkspaceSidebar({ menuOpen, closeMenu, collapsedSections, setCo
           >
             {link("/cuenta/accesos-ia", "Accesos IA")}
             {link("/colaborador", "Ver perfil")}
+            {link("/admin/reportes", "Reportar un problema")}
           </WorkspaceSection>
         </nav>
         <div className="workspace-sidebar-footer">

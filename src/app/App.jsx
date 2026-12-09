@@ -8,6 +8,7 @@ import { EventPage } from "../pages/EventPage.jsx";
 import { CommunityPage, PublishPage } from "../pages/PublicPages.jsx";
 import { AdminPage, NewContentPage, ContentPage, PressPage, SocialPage } from "../pages/AdminPages.jsx";
 import { InstagramSettingsPage } from "../pages/InstagramSettingsPage.jsx";
+import { BugReportsPage } from "../pages/BugReportsPage.jsx";
 import { PolicyPage, CreditsPage } from "../pages/PolicyPage.jsx";
 import { DirectoryPage } from "../pages/DirectoryPage.jsx";
 import { ReplacementsPage, AdminReplacementsPage } from "../pages/ReplacementsPage.jsx";
@@ -71,6 +72,7 @@ export function App() {
         <Route path="/admin/novedades" element={<AiNewsPage />} />
         <Route path="/admin/redes/series" element={<RecurringSocialPage />} />
         <Route path="/admin/instagram" element={<InstagramSettingsPage />} />
+        <Route path="/admin/reportes" element={<AuthGate allowedRoles={["admin", "editor", "press", "directory", "community", "auditor", "social"]}><BugReportsPage /></AuthGate>} />
         <Route path="/colaborador" element={<CollaboratorPage />} />
         <Route path="/acceso" element={<AccessPage />} />
         <Route path="/servicios" element={<ServicesPage />} />
