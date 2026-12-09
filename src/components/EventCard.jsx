@@ -32,8 +32,8 @@ export function EventCard({ event, index = 0 }) {
   return (
     <article className="event" style={{ "--event-index": index }}>
       <div className="event-date">
-        <b>{date ? formatEventDateValue(date, { month: "short" }).toUpperCase() : "PRÓX"}</b>
-        <strong>{date ? formatEventDateValue(date, { day: "numeric" }) : ""}</strong>
+        <b>{date ? formatEventDateValue(date, { month: "short" }, event.datePrecision).toUpperCase() : "PRÓX"}</b>
+        <strong>{date ? formatEventDateValue(date, { day: "numeric" }, event.datePrecision) : ""}</strong>
       </div>
       <div className="event-content">
         <small className="event-meta">
