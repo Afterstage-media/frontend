@@ -5,6 +5,7 @@ import { hasSessionHint } from "../services/session.js";
 import { ErrorMessage, Layout } from "../components/Layout.jsx";
 import { AuthGate, LoginForm } from "../components/AuthGate.jsx";
 import { SocialComposer } from "./SocialComposer.jsx";
+import "../styles/pages/instagram-preview.css";
 import { Button, ButtonLink } from "../components/ui/Button.jsx";
 import { StatusBadge } from "../components/ui/StatusBadge.jsx";
 import { contentDashboardEs as dashboardText, instagramRepostEs, pressMessagesEs } from "../i18n/es-AR.dictionary.js";
@@ -1111,6 +1112,14 @@ function ContentEditorPage() {
             <strong>{item.updatedAt ? new Date(item.updatedAt).toLocaleDateString("es-AR") : "Sin registrar"}</strong>
           </div>
         </div>
+        {(item.channels?.includes("instagram") || item.instagramCopy || item.assets?.length) && (
+          <div className="editor-preview-link-row">
+            <Link className="button ghost" to={`/preview/${encodeURIComponent(id)}`}>
+              Vista previa móvil de Instagram ↗
+            </Link>
+            <small>Enlace privado, solo para usuarios con sesión.</small>
+          </div>
+        )}
         <div className="editor-layout">
           <ContentForm
             key={item.updatedAt}

@@ -70,6 +70,18 @@ const styles = await read("src/styles/responsive.css");
 const pageFiles = (await readdir(path.join(root, "src/pages"))).filter((file) => file.endsWith(".jsx"));
 const pageSources = (await Promise.all(pageFiles.map((file) => read(`src/pages/${file}`)))).join("\n");
 
+const instagramPreview = await read("src/pages/InstagramPreviewPage.jsx");
+const instagramPreviewStyles = await read("src/styles/pages/instagram-preview.css");
+
+assert.match(
+  app,
+  /path="\/preview\/:id"[\s\S]*?<AuthGate allowedRoles=\{\["admin", "editor", "auditor"\]\}>\s*<InstagramPreviewPage/,
+);
+assert.match(admin, /\/preview\//);
+assert.match(instagramPreview, /api\(`\/api\/content\//);
+assert.match(instagramPreview, /Lámina \$\{slideIndex \+ 1\}/);
+assert.match(instagramPreviewStyles, /aspect-ratio:\s*9\/16/);
+
 assert.match(home, /LoadingState/);
 assert.match(home, /ErrorState/);
 assert.match(home, /EmptyState/);
