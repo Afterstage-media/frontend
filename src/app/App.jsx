@@ -27,6 +27,7 @@ import { LoginForm } from "../components/AuthGate.jsx";
 import { RecurringSocialPage } from "../pages/RecurringSocialPage.jsx";
 import { AiNewsPage } from "../pages/AiNewsPage.jsx";
 import { ScrollToTop } from "../components/ScrollToTop.jsx";
+import { InstagramPreviewPage } from "../pages/InstagramPreviewPage.jsx";
 
 function AccessPage() {
   const navigate = useNavigate();
@@ -72,7 +73,14 @@ export function App() {
         <Route path="/admin/novedades" element={<AiNewsPage />} />
         <Route path="/admin/redes/series" element={<RecurringSocialPage />} />
         <Route path="/admin/instagram" element={<InstagramSettingsPage />} />
-        <Route path="/admin/reportes" element={<AuthGate allowedRoles={["admin", "editor", "press", "directory", "community", "auditor", "social"]}><BugReportsPage /></AuthGate>} />
+        <Route
+          path="/admin/reportes"
+          element={
+            <AuthGate allowedRoles={["admin", "editor", "press", "directory", "community", "auditor", "social"]}>
+              <BugReportsPage />
+            </AuthGate>
+          }
+        />
         <Route path="/colaborador" element={<CollaboratorPage />} />
         <Route path="/acceso" element={<AccessPage />} />
         <Route path="/servicios" element={<ServicesPage />} />
@@ -82,6 +90,14 @@ export function App() {
         <Route path="/admin/usuarios" element={<UserManagementPage />} />
         <Route path="/admin/nueva" element={<NewContentPage />} />
         <Route path="/admin/contenido/:id" element={<ContentPage />} />
+        <Route
+          path="/preview/:id"
+          element={
+            <AuthGate allowedRoles={["admin", "editor", "auditor"]}>
+              <InstagramPreviewPage />
+            </AuthGate>
+          }
+        />
         <Route path="/admin/prensa" element={<PressPage />} />
         <Route path="/admin/correo" element={<MailboxPage />} />
         <Route path="/admin/plataforma" element={<AdminPlatformPage />} />

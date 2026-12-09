@@ -6,7 +6,7 @@ import { FormField } from "../components/ui/FormField.jsx";
 import { TextField } from "../components/ui/TextField.jsx";
 import "../styles/pages/bug-reports.css";
 
-const freshForm = () => ({ type: "BUG", title: "", description: "", steps: "" });
+const freshForm = () => ({ type: "BUG", title: "", description: "", steps: "", affectedPath: "" });
 const labels = { OPEN: "Abierto", RESOLVED: "Resuelto" };
 
 export function BugReportsPage() {
@@ -31,18 +31,20 @@ export function BugReportsPage() {
     setError("");
     setMessage("");
     try {
-      await api("/api/bug-reports", {
+      const { report } = await api("/api/bug-reports", {
         method: "POST",
         body: JSON.stringify({
           type: form.type,
           title: form.title,
           description: form.description,
           steps: form.steps,
-          pageUrl: window.location.pathname,
+          ...(form.affectedPath.trim() ? { pageUrl: form.affectedPath.trim() } : {}),
         }),
       });
       setForm(freshForm());
-      setMessage("Listo, recibimos el reporte y quedó asociado a tu cuenta.");
+      setMessage(
+        report?.id ? `Reporte recibido. Referencia: ${report.id}` : "Reporte recibido y asociado a tu cuenta.",
+      );
       await refresh();
     } catch (e) {
       setError(e.message);
@@ -103,10 +105,27 @@ export function BugReportsPage() {
                 value={form.steps}
               />
             </FormField>
-            <p className="muted">No adjuntamos capturas ni datos del dispositivo automáticamente. Evitá incluir contraseñas o información privada.</p>
+            <TextField
+              label="Ruta afectada (opcional)"
+              name="bug-report-path"
+              maxLength={240}
+              onChange={(event) => setForm({ ...form, affectedPath: event.target.value })}
+              placeholder="/admin/redes"
+              value={form.affectedPath}
+            />
+            <p className="muted">
+              No adjuntamos capturas ni datos del dispositivo automáticamente. Evitá incluir contraseñas o información
+              privada.
+            </p>
             <ErrorMessage error={error} />
-            {message && <p aria-live="polite" className="success" role="status">{message}</p>}
-            <Button className="dark" disabled={busy} type="submit">{busy ? "Enviando…" : "Enviar reporte"}</Button>
+            {message && (
+              <p aria-live="polite" className="success" role="status">
+                {message}
+              </p>
+            )}
+            <Button className="dark" disabled={busy} type="submit">
+              {busy ? "Enviando…" : "Enviar reporte"}
+            </Button>
           </form>
           <section aria-labelledby="bug-reports-list-title" className="bug-reports-list">
             <div className="bug-reports-list-header">
@@ -118,16 +137,22 @@ export function BugReportsPage() {
                 {reports.map((report) => (
                   <li key={report.id}>
                     <div>
-                      <span className={`bug-report-status is-${report.status.toLowerCase()}`}>{labels[report.status] ?? report.status}</span>
+                      <span className={`bug-report-status is-${report.status.toLowerCase()}`}>
+                        {labels[report.status] ?? report.status}
+                      </span>
                       <span className="bug-report-type">{report.type === "MISSING_FEATURE" ? "Función" : "Error"}</span>
                     </div>
                     <strong>{report.title}</strong>
                     <p>{report.description}</p>
-                    <time dateTime={report.createdAt}>{new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(new Date(report.createdAt))}</time>
+                    <time dateTime={report.createdAt}>
+                      {new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(new Date(report.createdAt))}
+                    </time>
                   </li>
                 ))}
               </ul>
-            ) : <p className="muted">Todavía no hay reportes en tu cuenta.</p>}
+            ) : (
+              <p className="muted">Todavía no hay reportes en tu cuenta.</p>
+            )}
           </section>
         </div>
       </main>
