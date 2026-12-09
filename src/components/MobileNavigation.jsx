@@ -34,7 +34,7 @@ export function MobileNavigation({ can, isWorkspace, logOut, roles }) {
   const manageItems = menuItems.filter((item) =>
     ["platform", "coverages", "manage-coverages", "instagram", "users"].includes(item.id),
   );
-  const accountItems = menuItems.filter((item) => ["ai-access", "profile", "logout"].includes(item.id));
+  const accountItems = menuItems.filter((item) => ["ai-access", "profile", "bug-reports", "logout"].includes(item.id));
   const groupedItems = isWorkspace
     ? [
         { id: "content", label: "Crear y editar", items: contentItems },

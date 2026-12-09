@@ -82,6 +82,14 @@ assert.match(instagramPreview, /api\(`\/api\/content\//);
 assert.match(instagramPreview, /Lámina \$\{slideIndex \+ 1\}/);
 assert.match(instagramPreviewStyles, /aspect-ratio:\s*9\/16/);
 
+const mobileMenu = await read("src/navigation/mobileNavigation.js");
+const bugReports = await read("src/pages/BugReportsPage.jsx");
+assert.match(app, /path="\/admin\/reportes"[\s\S]*?<AuthGate allowedRoles=[\s\S]*?<BugReportsPage/);
+assert.match(workspaceSidebar, /\/admin\/reportes/);
+assert.match(mobileMenu, /id: "bug-reports"/);
+assert.match(mobileNavigation, /"bug-reports"/);
+assert.match(bugReports, /api\("\/api\/bug-reports",/);
+
 assert.match(home, /LoadingState/);
 assert.match(home, /ErrorState/);
 assert.match(home, /EmptyState/);

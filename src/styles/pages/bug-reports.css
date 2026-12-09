@@ -1,0 +1,80 @@
+.bug-reports-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 3rem) 5rem;
+}
+.bug-reports-page .page-intro {
+  margin-bottom: 2rem;
+}
+.bug-reports-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  align-items: start;
+}
+.bug-report-form,
+.bug-reports-list {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line, #d6d3d1);
+  border-radius: 1rem;
+  background: var(--surface, #fff);
+}
+.bug-report-form textarea,
+.bug-report-form select {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--line, #a8a29e);
+  border-radius: 0.5rem;
+  padding: 0.8rem;
+  font: inherit;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+.bug-reports-list h2 {
+  margin: 0.25rem 0 0;
+}
+.bug-reports-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bug-reports-list li {
+  padding: 1rem 0;
+  border-top: 1px solid var(--line, #e7e5e4);
+}
+.bug-reports-list li strong {
+  display: block;
+  margin: 0.65rem 0 0.35rem;
+}
+.bug-reports-list li p {
+  white-space: pre-wrap;
+  margin: 0.25rem 0 0.5rem;
+}
+.bug-reports-list time,
+.bug-report-type {
+  color: var(--muted, #57534e);
+  font-size: 0.85rem;
+}
+.bug-report-type {
+  margin-left: 0.65rem;
+}
+.bug-report-status {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #713f12;
+}
+.bug-report-status.is-resolved {
+  background: #dcfce7;
+  color: #14532d;
+}
+@media (max-width: 780px) {
+  .bug-reports-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -61,6 +61,7 @@ export function getMobileMenuItems({ isWorkspace, roles, can }) {
     if (roles?.length) items.push({ id: "ai-access", label: text.iaAccess, to: "/cuenta/accesos-ia", icon: "account" });
     items.push(
       { id: "profile", label: text.viewProfile, to: "/colaborador", icon: "account" },
+      { id: "bug-reports", label: "Reportar un problema", to: "/admin/reportes", icon: "notes" },
       { id: "public-site", label: text.sitePublic, to: "/", icon: "home" },
       { id: "logout", label: text.sessionClose, action: "logout", icon: "logout" },
     );
