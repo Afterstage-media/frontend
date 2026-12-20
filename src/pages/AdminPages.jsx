@@ -8,7 +8,12 @@ import { SocialComposer } from "./SocialComposer.jsx";
 import "../styles/pages/instagram-preview.css";
 import { Button, ButtonLink } from "../components/ui/Button.jsx";
 import { StatusBadge } from "../components/ui/StatusBadge.jsx";
-import { contentDashboardEs as dashboardText, instagramRepostEs, pressMessagesEs } from "../i18n/es-AR.dictionary.js";
+import {
+  contentDashboardEs as dashboardText,
+  instagramPreviewEs,
+  instagramRepostEs,
+  pressMessagesEs,
+} from "../i18n/es-AR.dictionary.js";
 
 const statuses = ["idea", "draft", "review", "approved", "scheduled", "published", "failed"];
 const labels = {
@@ -795,6 +800,11 @@ function EditorialWorkflow({ item, onTransition, onPublish, onRepublishInstagram
         </p>
       </div>
       <div className="workflow-actions">
+        {(item.channels?.includes("instagram") || item.instagramCopy) && (
+          <ButtonLink className="button-wide" to={`/preview/${encodeURIComponent(item.id)}`} variant="ghost">
+            {instagramPreviewEs.review}
+          </ButtonLink>
+        )}
         {item.status === "idea" && (
           <Button className="button-wide" onClick={() => onTransition("draft")} variant="dark" type="button">
             Empezar borrador

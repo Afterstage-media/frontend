@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../services/api.js";
 import { ErrorMessage } from "../components/Layout.jsx";
+import { instagramPreviewEs as text } from "../i18n/es-AR.dictionary.js";
+import { instagramPreviewAssets } from "../utils/instagramPreview.js";
 import "../styles/pages/instagram-preview.css";
 
 function safeMediaUrl(value) {
@@ -14,21 +16,27 @@ function safeMediaUrl(value) {
   }
 }
 
-function PreviewArtwork({ item }) {
-  const title = item.title || "Afterstage";
-  const summary = item.summary || "";
+function InstagramIcon({ name }) {
+  const paths = {
+    heart: <path d="M20.8 8.6c0 4.6-8.8 10-8.8 10s-8.8-5.4-8.8-10a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z" />,
+    comment: (
+      <path d="M20.5 11.3a8.5 8.5 0 0 1-8.6 8.2 10 10 0 0 1-3.1-.5L4 20l1.2-4a8 8 0 0 1-1.7-4.7 8.5 8.5 0 0 1 8.5-8.2 8.5 8.5 0 0 1 8.5 8.2Z" />
+    ),
+    send: <path d="m21 3-7.5 18-3.6-7.7L3 9.6 21 3Zm0 0L9.9 13.3" />,
+    save: <path d="M5 3.5h14v17l-7-4.6-7 4.6z" />,
+  };
   return (
-    <div className="ig-preview-artwork" role="img" aria-label={`Placa editorial aproximada: ${title}`}>
-      <span className="ig-preview-brand">
-        AFTERSTAGE <i>●</i>
-      </span>
-      <span className="ig-preview-artwork-label">{item.tags?.slice(0, 2).join(" · ") || "MÚSICA / ACTUALIDAD"}</span>
-      <strong>{title}</strong>
-      {summary && <span className="ig-preview-artwork-summary">{summary}</span>}
-      <span className="ig-preview-artwork-footer">
-        AFTERSTAGE.AR <i>BUENOS AIRES</i>
-      </span>
-    </div>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      {paths[name]}
+    </svg>
   );
 }
 
@@ -39,14 +47,12 @@ export function InstagramPreviewPage() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [notice, setNotice] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
+  const touchStart = useRef(null);
   const [feedRatio, setFeedRatio] = useState(null);
-  const assets = useMemo(
-    () => (Array.isArray(item?.assets) ? item.assets.filter((asset) => safeMediaUrl(asset?.url)) : []),
-    [item],
-  );
+  const assets = useMemo(() => instagramPreviewAssets(item).filter((asset) => safeMediaUrl(asset?.url)), [item]);
   const slideIndex = Math.min(activeSlide, Math.max(assets.length - 1, 0));
   const isStory = item?.type === "story";
-  const isCarousel = !isStory && (item?.type === "carousel" || assets.length > 1);
+  const isCarousel = item?.type === "carousel" && assets.length > 1;
   const asset = assets[slideIndex];
 
   useEffect(() => {
@@ -69,42 +75,46 @@ export function InstagramPreviewPage() {
     setImageFailed(false);
   }, [asset?.url]);
 
-  const measureFeed = (width, height) => {
-    if (!isStory && slideIndex === 0 && width > 0 && height > 0) setFeedRatio(width / height);
+  const measureFirst = (width, height) => {
+    if (!isStory && slideIndex === 0 && width > 0 && height > 0) {
+      setFeedRatio(Math.max(0.75, Math.min(1.91, width / height)));
+    }
+  };
+
+  const moveSlide = (direction) => {
+    if (isCarousel) setActiveSlide((index) => Math.max(0, Math.min(assets.length - 1, index + direction)));
   };
 
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.origin + window.location.pathname);
-      setNotice("Enlace privado copiado. Quien lo abra necesita iniciar sesión.");
+      setNotice(text.copied);
     } catch {
-      setNotice("No pudimos copiarlo. Copiá la dirección desde la barra del navegador.");
+      setNotice(text.copyFailed);
     }
   };
 
   if (!item && !error)
     return (
-      <main className="ig-preview-page">
-        <p role="status">Cargando borrador…</p>
-      </main>
+      <section className="ig-preview-page">
+        <p role="status">{text.loading}</p>
+      </section>
     );
 
   return (
-    <main className="ig-preview-page">
+    <section className="ig-preview-page">
       <header className="ig-preview-toolbar">
         <div>
-          <p className="ig-preview-eyebrow">VISTA MÓVIL · BORRADOR PRIVADO</p>
-          <h1>Vista previa de Instagram</h1>
-          <p className="ig-preview-subtitle">
-            Usa los medios guardados en AfterStage. Instagram puede mostrar un recorte diferente.
-          </p>
+          <p className="ig-preview-eyebrow">{text.eyebrow}</p>
+          <h1>{text.title}</h1>
+          <p className="ig-preview-subtitle">{text.description}</p>
         </div>
         <div className="ig-preview-actions">
           <button className="ig-preview-share" onClick={copyLink} type="button">
-            Copiar enlace
+            {text.copy}
           </button>
           <Link className="ig-preview-back" to={`/admin/contenido/${encodeURIComponent(id)}`}>
-            Volver a editar
+            {text.back}
           </Link>
         </div>
       </header>
@@ -118,13 +128,16 @@ export function InstagramPreviewPage() {
         <div className="ig-preview-stage">
           <article
             className={`ig-phone-post ${isStory ? "is-story" : ""}`}
+            tabIndex={isCarousel ? 0 : undefined}
+            onKeyDown={(event) => {
+              if (isCarousel && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+                event.preventDefault();
+                moveSlide(event.key === "ArrowRight" ? 1 : -1);
+              }
+            }}
             aria-label={isStory ? "Vista previa de historia de Instagram" : "Vista previa de publicación de Instagram"}
           >
-            {isStory ? (
-              <div className="ig-story-progress" aria-hidden="true">
-                <i />
-              </div>
-            ) : (
+            {!isStory && (
               <header className="ig-account-row">
                 <span className="ig-profile-ring">
                   <b>A</b>
@@ -141,6 +154,16 @@ export function InstagramPreviewPage() {
             <div
               className={`ig-media ${isStory ? "ig-media-story" : ""}`}
               style={!isStory && feedRatio ? { aspectRatio: feedRatio } : undefined}
+              onTouchStart={(event) => {
+                touchStart.current = event.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(event) => {
+                if (touchStart.current !== null) {
+                  const delta = touchStart.current - (event.changedTouches[0]?.clientX ?? touchStart.current);
+                  if (Math.abs(delta) > 40) moveSlide(delta > 0 ? 1 : -1);
+                }
+                touchStart.current = null;
+              }}
             >
               {asset && !imageFailed ? (
                 asset.mediaType === "video" ? (
@@ -150,7 +173,7 @@ export function InstagramPreviewPage() {
                     muted
                     onError={() => setImageFailed(true)}
                     onLoadedMetadata={({ currentTarget }) =>
-                      measureFeed(currentTarget.videoWidth, currentTarget.videoHeight)
+                      measureFirst(currentTarget.videoWidth, currentTarget.videoHeight)
                     }
                     playsInline
                     preload="metadata"
@@ -160,15 +183,22 @@ export function InstagramPreviewPage() {
                   <img
                     alt={asset.altText || item.title || "Imagen de AfterStage"}
                     onError={() => setImageFailed(true)}
-                    onLoad={({ currentTarget }) => measureFeed(currentTarget.naturalWidth, currentTarget.naturalHeight)}
+                    onLoad={({ currentTarget }) =>
+                      measureFirst(currentTarget.naturalWidth, currentTarget.naturalHeight)
+                    }
                     src={asset.url}
                   />
                 )
               ) : (
-                <PreviewArtwork item={item} />
+                <div className="ig-media-unavailable" role="status">
+                  {text.unavailable}
+                </div>
               )}
               {isStory && (
                 <div className="ig-story-overlay">
+                  <div className="ig-story-progress" aria-hidden="true">
+                    <i />
+                  </div>
                   <span className="ig-story-avatar">A</span>
                   <strong>afterstageok</strong>
                 </div>
@@ -201,7 +231,11 @@ export function InstagramPreviewPage() {
             </div>
 
             {isCarousel && assets.length > 1 && (
-              <div className="ig-slide-dots" aria-label={`Lámina ${slideIndex + 1} de ${assets.length}`}>
+              <div
+                className="ig-slide-dots"
+                aria-live="polite"
+                aria-label={`Lámina ${slideIndex + 1} de ${assets.length}`}
+              >
                 {assets.map((_, index) => (
                   <i className={index === slideIndex ? "is-active" : ""} key={index} />
                 ))}
@@ -211,10 +245,9 @@ export function InstagramPreviewPage() {
             {!isStory && (
               <div className="ig-engagement">
                 <div className="ig-engagement-icons" aria-hidden="true">
-                  <span>♡</span>
-                  <span>◯</span>
-                  <span>➤</span>
-                  <span>▱</span>
+                  {["heart", "comment", "send", "save"].map((name) => (
+                    <InstagramIcon key={name} name={name} />
+                  ))}
                 </div>
                 {item.instagramCopy ? (
                   <p className="ig-caption">
@@ -227,6 +260,13 @@ export function InstagramPreviewPage() {
               </div>
             )}
           </article>
+          {isStory && item.instagramCopy && (
+            <section className="ig-story-copy">
+              <strong>{text.savedCopy}</strong>
+              <p>{item.instagramCopy}</p>
+              <small>{text.storyCopyHelp}</small>
+            </section>
+          )}
           <aside className="ig-preview-note">
             <span className={`ig-status-dot is-${item.status || "draft"}`} />
             <span>
@@ -238,7 +278,7 @@ export function InstagramPreviewPage() {
             <p className="ig-preview-caveat">
               {imageFailed
                 ? "Vista aproximada: no se pudo cargar el medio asociado."
-                : "Vista aproximada: todavía no hay una placa exportada asociada al borrador."}
+                : "Todavía no hay un medio exportado asociado al borrador."}
             </p>
           )}
         </div>
@@ -248,6 +288,6 @@ export function InstagramPreviewPage() {
           {notice}
         </p>
       )}
-    </main>
+    </section>
   );
 }

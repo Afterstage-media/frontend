@@ -285,3 +285,18 @@ export const transportRequestEs = {
   submit: "Pedir traslado ↗",
   submitEvent: "Pedir lugar ↗",
 };
+
+export const instagramPreviewEs = {
+  review: "Revisar vista móvil de Instagram",
+  eyebrow: "VISTA MÓVIL · BORRADOR PRIVADO",
+  title: "Vista previa de Instagram",
+  description: "Vista privada de los medios guardados. El recorte final puede variar en Instagram.",
+  copy: "Copiar enlace",
+  back: "Volver a editar",
+  loading: "Cargando borrador…",
+  copied: "Enlace privado copiado. Quien lo abra necesita iniciar sesión.",
+  copyFailed: "No pudimos copiarlo. Copiá la dirección desde la barra del navegador.",
+  unavailable: "Medio no disponible",
+  savedCopy: "Copy guardado",
+  storyCopyHelp: "Las historias no muestran un pie de foto en el visor.",
+};
