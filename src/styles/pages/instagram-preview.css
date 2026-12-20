@@ -141,7 +141,7 @@
   aspect-ratio: 9/16;
 }
 .ig-story-progress {
-  background: linear-gradient(90deg, #fff 0 42%, #aaa 42%);
+  background: #ffffff70;
   height: 3px;
   left: 10px;
   position: absolute;
@@ -420,7 +420,7 @@
 }
 @media (max-width: 700px) {
   .ig-preview-page {
-    margin: 0 -16px;
+    margin: 0;
     min-height: calc(100vh - 60px);
     padding: 23px 0 48px;
   }
@@ -473,9 +473,6 @@
     max-width: 390px;
     width: calc(100% - 24px);
   }
-  .ig-media-story {
-    max-height: min(74vh, 720px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ig-preview-page * {
@@ -494,4 +491,58 @@
 .editor-preview-link-row small {
   color: #777;
   font-size: 0.75rem;
+}
+
+/* The first slide determines the shared feed crop. */
+.ig-media:not(.ig-media-story) {
+  aspect-ratio: 4 / 5;
+}
+.ig-media-story {
+  aspect-ratio: 9 / 16;
+}
+.ig-media {
+  touch-action: pan-y;
+}
+.ig-story-overlay .ig-story-progress {
+  top: -13px;
+  left: 0;
+  right: 0;
+}
+.ig-story-progress i {
+  display: block;
+  width: 20%;
+  height: 100%;
+  background: #fff;
+}
+.ig-engagement-icons svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.ig-engagement-icons svg:last-child {
+  margin-left: auto;
+}
+.ig-media-unavailable {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  font-size: 14px;
+}
+.ig-story-copy {
+  max-width: 370px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.ig-story-copy p {
+  white-space: pre-wrap;
+}
+.ig-story-copy small {
+  color: #666;
+}
+.ig-phone-post:focus-visible,
+.ig-slide-arrow:focus-visible {
+  outline: 2px solid #673ab7;
+  outline-offset: 2px;
 }

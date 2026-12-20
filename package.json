@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:smoke": "node scripts/ux-smoke.mjs",
+    "test:smoke": "node scripts/ux-smoke.mjs && node scripts/instagram-preview-test.mjs",
     "format": "prettier --write src",
     "format:check": "prettier --check src"
   },
