@@ -75,8 +75,9 @@ function InstagramSettings() {
           </Button>
         </div>
         <p className="muted">
-          El permiso de retiro se solicita por separado y queda limitado a la cuenta profesional vinculada. No cambia la
-          conexión usada para publicar o consultar métricas.
+          Meta pedirá instagram_basic, instagram_manage_contents, pages_show_list y pages_read_engagement para descubrir
+          la Page vinculada y confirmar la publicación. El consentimiento queda limitado a esta cuenta profesional y no
+          cambia la conexión usada para publicar o consultar métricas.
         </p>
         {metaAppPermissionsUrl && (
           <p>
