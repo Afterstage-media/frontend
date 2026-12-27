@@ -194,6 +194,7 @@ export const userManagementEs = {
     instagramRead: "Leer Instagram",
     instagramMetrics: "Ver métricas",
     instagramPublish: "Publicar en Instagram",
+    instagramDelete: "Retirar publicaciones de Instagram",
   },
   noRecord: "Sin registro",
   validationRoleRequired: "Elegí al menos un rol para este usuario.",

@@ -16,6 +16,7 @@ const scopeLabels = {
   "instagram:read": "Leer Instagram",
   "instagram:metrics": "Ver métricas de Instagram",
   "instagram:publish": "Publicar en Instagram",
+  "instagram:delete": "Retirar publicaciones de Instagram",
   "voice:read": "Usar funciones de voz",
   "voice:write": "Gestionar funciones de voz",
 };

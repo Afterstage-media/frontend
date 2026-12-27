@@ -25,6 +25,7 @@ const permissionOptions = [
   ["instagram:read", text.permissions.instagramRead],
   ["instagram:metrics", text.permissions.instagramMetrics],
   ["instagram:publish", text.permissions.instagramPublish],
+  ["instagram:delete", text.permissions.instagramDelete],
 ];
 const roleLabels = Object.fromEntries(roleOptions);
 
