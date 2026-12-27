@@ -16,11 +16,15 @@ function InstagramSettings() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [removingAccountId, setRemovingAccountId] = useState("");
+  const [metaAppPermissionsUrl, setMetaAppPermissionsUrl] = useState("");
 
   const load = () => {
     setLoading(true);
     api("/api/integrations/instagram")
-      .then(({ connections: next }) => setConnections(next || []))
+      .then(({ connections: next, metaAppPermissionsUrl: permissionsUrl }) => {
+        setConnections(next || []);
+        setMetaAppPermissionsUrl(permissionsUrl || "");
+      })
       .catch((requestError) => setError(requestError.message))
       .finally(() => setLoading(false));
   };
@@ -70,6 +74,17 @@ function InstagramSettings() {
             Conectar con Facebook para colaboraciones ↗
           </Button>
         </div>
+        <p className="muted">
+          El permiso de retiro se solicita por separado y queda limitado a la cuenta profesional vinculada. No cambia la
+          conexión usada para publicar o consultar métricas.
+        </p>
+        {metaAppPermissionsUrl && (
+          <p>
+            <a href={metaAppPermissionsUrl} target="_blank" rel="noreferrer">
+              Revisar permisos y acceso de la app en Meta ↗
+            </a>
+          </p>
+        )}
       </section>
       <ErrorMessage error={error} />
       {loading ? (
@@ -90,6 +105,12 @@ function InstagramSettings() {
                 </p>
                 <p>Conectada el {formatExpiry(connection.connectedAt)}.</p>
                 <p>Token válido hasta: {formatExpiry(connection.expiresAt)}.</p>
+                <p>
+                  Retiro:{" "}
+                  {connection.deletionAuthorization?.configured
+                    ? `autorizado por el Owner el ${formatExpiry(connection.deletionAuthorization.authorizedAt)}`
+                    : "requiere consentimiento separado del Owner"}
+                </p>
               </div>
               <div className="actions">
                 <span>{connection.scopes?.length || 0} permisos</span>
@@ -113,5 +134,23 @@ function InstagramSettings() {
 }
 
 export function InstagramSettingsPage() {
-  return <AuthGate allowedRoles={["admin", "social"]}>{() => <InstagramSettings />}</AuthGate>;
+  return (
+    <AuthGate allowedRoles={["admin", "social"]}>
+      {(user) => (
+        <>
+          {user.roles?.includes("admin") && (
+            <div className="token-gate">
+              <Button
+                variant="ghost"
+                onClick={() => (window.location.href = "/api/integrations/instagram/connect-facebook-delete")}
+              >
+                Autorizar retiros con Meta ↗
+              </Button>
+            </div>
+          )}
+          <InstagramSettings />
+        </>
+      )}
+    </AuthGate>
+  );
 }
