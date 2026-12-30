@@ -15,7 +15,14 @@ export function fileIdentity(file) {
   return { name: file.name, size: file.size, type: file.type, lastModified: file.lastModified };
 }
 
-export async function uploadMultipartParts({ file, session, uploadedParts = [], signal, onProgress, fetchImpl = fetch }) {
+export async function uploadMultipartParts({
+  file,
+  session,
+  uploadedParts = [],
+  signal,
+  onProgress,
+  fetchImpl = fetch,
+}) {
   const confirmed = new Map(uploadedParts.map((part) => [part.partNumber, part]));
   let nextPart = 1;
   let completedBytes = [...confirmed.values()].reduce((sum, part) => sum + part.size, 0);

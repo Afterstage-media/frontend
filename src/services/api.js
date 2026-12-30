@@ -2,7 +2,8 @@ import { socialSeriesMessagesEs } from "../i18n/es-AR.dictionary.js";
 
 const apiErrorMessages = {
   SOCIAL_SERIES_CONFLICT: socialSeriesMessagesEs.duplicateConflict,
-  media_scan_unavailable: "El medio quedó en cuarentena privada; el escáner no está disponible o no confirmó un resultado limpio.",
+  media_scan_unavailable:
+    "El medio quedó en cuarentena privada; el escáner no está disponible o no confirmó un resultado limpio.",
   media_rejected: "El archivo fue rechazado por el análisis de seguridad.",
 };
 

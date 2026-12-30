@@ -1048,16 +1048,30 @@ function ContentEditorPage() {
           if (file.size <= 5 * 1024 * 1024) {
             const form = new FormData();
             form.append("images", file);
-            uploaded.push(...await api("/api/assets", { method: "POST", body: form }));
+            uploaded.push(...(await api("/api/assets", { method: "POST", body: form })));
             continue;
           }
-          if (!file.type || !["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm"].includes(file.type)) {
+          if (
+            !file.type ||
+            ![
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif",
+              "video/mp4",
+              "video/quicktime",
+              "video/webm",
+            ].includes(file.type)
+          ) {
             throw new Error(`Tipo de medio no admitido: ${file.name}`);
           }
           const key = multipartResumeKey(id);
           let entries;
-          try { entries = JSON.parse(window.localStorage.getItem(key) || "{}"); }
-          catch { entries = {}; }
+          try {
+            entries = JSON.parse(window.localStorage.getItem(key) || "{}");
+          } catch {
+            entries = {};
+          }
           const identity = JSON.stringify(fileIdentity(file));
           let saved = entries[identity];
           if (!saved) {
@@ -1069,7 +1083,10 @@ function ContentEditorPage() {
           let session;
           if (saved.assetId) {
             try {
-              session = await api(`/api/assets/${saved.assetId}/multipart/resume`, { method: "POST", body: JSON.stringify({}) });
+              session = await api(`/api/assets/${saved.assetId}/multipart/resume`, {
+                method: "POST",
+                body: JSON.stringify({}),
+              });
             } catch (resumeError) {
               if (![404, 409].includes(resumeError.status)) throw resumeError;
               delete entries[identity];
@@ -1149,7 +1166,13 @@ function ContentEditorPage() {
         method: "PATCH",
         body: JSON.stringify({ assets: [...item.assets, ...assets] }),
       });
-      setStatus(multipartR2Uploads ? "Medios escaneados y listos para la publicación." : directR2Uploads ? "Fotos subidas al almacenamiento seguro." : "Medios subidos.");
+      setStatus(
+        multipartR2Uploads
+          ? "Medios escaneados y listos para la publicación."
+          : directR2Uploads
+            ? "Fotos subidas al almacenamiento seguro."
+            : "Medios subidos.",
+      );
       setFiles([]);
       setMultipartProgress(null);
       load();
@@ -1160,7 +1183,7 @@ function ContentEditorPage() {
       }
       if (multipartR2Uploads && multipartProgress) {
         setMultipartPaused(true);
-        setMultipartProgress((current) => current ? { ...current, scanning: false } : current);
+        setMultipartProgress((current) => (current ? { ...current, scanning: false } : current));
       }
       setError(e.message);
     }
@@ -1169,10 +1192,14 @@ function ContentEditorPage() {
     multipartController.current?.abort();
     const key = multipartResumeKey(id);
     let entries;
-    try { entries = JSON.parse(window.localStorage.getItem(key) || "{}"); }
-    catch { entries = {}; }
+    try {
+      entries = JSON.parse(window.localStorage.getItem(key) || "{}");
+    } catch {
+      entries = {};
+    }
     for (const saved of Object.values(entries)) {
-      if (saved.assetId) await api(`/api/assets/${saved.assetId}/multipart`, { method: "DELETE" }).catch(() => undefined);
+      if (saved.assetId)
+        await api(`/api/assets/${saved.assetId}/multipart`, { method: "DELETE" }).catch(() => undefined);
     }
     window.localStorage.removeItem(key);
     setMultipartProgress(null);
@@ -1308,27 +1335,65 @@ function ContentEditorPage() {
                         ? "Agregar fotos"
                         : "Agregar imágenes o videos"}
                   </strong>
-                  <small>{multipartR2Uploads ? "JPG, PNG, WEBP, GIF, MP4, MOV o WebM · hasta 200 MiB" : directR2Uploads ? "JPG, PNG o WEBP · máximo 5 MiB por foto" : "JPG, PNG, WEBP o MP4"}</small>
+                  <small>
+                    {multipartR2Uploads
+                      ? "JPG, PNG, WEBP, GIF, MP4, MOV o WebM · hasta 200 MiB"
+                      : directR2Uploads
+                        ? "JPG, PNG o WEBP · máximo 5 MiB por foto"
+                        : "JPG, PNG, WEBP o MP4"}
+                  </small>
                   <input
                     type="file"
-                    accept={multipartR2Uploads ? "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" : directR2Uploads ? "image/jpeg,image/png,image/webp" : "image/*,video/*"}
+                    accept={
+                      multipartR2Uploads
+                        ? "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
+                        : directR2Uploads
+                          ? "image/jpeg,image/png,image/webp"
+                          : "image/*,video/*"
+                    }
                     multiple
                     onChange={(e) => setFiles(e.target.files)}
                   />
                 </label>
               )}
               {!socialMode && (
-                <Button className="button-wide" onClick={upload} disabled={!files.length || Boolean(multipartProgress && !multipartPaused)} variant="ghost" type="button">
-                  {multipartProgress ? (multipartProgress.scanning ? "Analizando archivo…" : multipartPaused ? "Reanudar carga" : "Subiendo…") : "Subir medios"}
+                <Button
+                  className="button-wide"
+                  onClick={upload}
+                  disabled={!files.length || Boolean(multipartProgress && !multipartPaused)}
+                  variant="ghost"
+                  type="button"
+                >
+                  {multipartProgress
+                    ? multipartProgress.scanning
+                      ? "Analizando archivo…"
+                      : multipartPaused
+                        ? "Reanudar carga"
+                        : "Subiendo…"
+                    : "Subir medios"}
                 </Button>
               )}
               {multipartR2Uploads && multipartProgress && (
                 <div className="multipart-upload-status" role="status" aria-live="polite">
                   <strong>{multipartProgress.name}</strong>
                   <progress max={multipartProgress.total || 1} value={multipartProgress.sent} />
-                  <span>{multipartProgress.scanning ? "En cuarentena: esperando resultado limpio…" : `${Math.round(100 * multipartProgress.sent / (multipartProgress.total || 1))}%`}</span>
-                  {!multipartProgress.scanning && !multipartPaused && <Button type="button" variant="ghost" onClick={() => multipartController.current?.abort()}>Pausar</Button>}
-                  {multipartProgress.scanning ? <span>El análisis está en curso; se mantiene en privado hasta confirmar.</span> : <Button type="button" variant="ghost" onClick={cancelMultipart}>Cancelar y borrar carga</Button>}
+                  <span>
+                    {multipartProgress.scanning
+                      ? "En cuarentena: esperando resultado limpio…"
+                      : `${Math.round((100 * multipartProgress.sent) / (multipartProgress.total || 1))}%`}
+                  </span>
+                  {!multipartProgress.scanning && !multipartPaused && (
+                    <Button type="button" variant="ghost" onClick={() => multipartController.current?.abort()}>
+                      Pausar
+                    </Button>
+                  )}
+                  {multipartProgress.scanning ? (
+                    <span>El análisis está en curso; se mantiene en privado hasta confirmar.</span>
+                  ) : (
+                    <Button type="button" variant="ghost" onClick={cancelMultipart}>
+                      Cancelar y borrar carga
+                    </Button>
+                  )}
                 </div>
               )}
             </section>
