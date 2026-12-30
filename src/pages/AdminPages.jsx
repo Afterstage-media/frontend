@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../services/api.js";
+import { fileIdentity, multipartResumeKey, uploadMultipartParts } from "../services/multipartMediaUpload.js";
 import { hasSessionHint } from "../services/session.js";
 import { ErrorMessage, Layout } from "../components/Layout.jsx";
 import { AuthGate, LoginForm } from "../components/AuthGate.jsx";
@@ -76,6 +77,7 @@ const workflowStages = [
 ];
 
 const directR2Uploads = import.meta.env.VITE_R2_MEDIA_UPLOADS === "true";
+const multipartR2Uploads = import.meta.env.VITE_R2_MULTIPART_UPLOADS === "true";
 const directMediaTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const directMediaMaxBytes = 5 * 1024 * 1024;
 
@@ -888,6 +890,9 @@ function ContentEditorPage() {
   const [status, setStatus] = useState("");
   const [instructions, setInstructions] = useState("");
   const [files, setFiles] = useState([]);
+  const [multipartProgress, setMultipartProgress] = useState(null);
+  const [multipartPaused, setMultipartPaused] = useState(false);
+  const multipartController = useRef(null);
   const [removingAssetKey, setRemovingAssetKey] = useState("");
   const [repostingInstagram, setRepostingInstagram] = useState(false);
   const formRef = useRef(null);
@@ -1037,7 +1042,81 @@ function ContentEditorPage() {
     try {
       const selected = [...files];
       let assets;
-      if (directR2Uploads) {
+      if (multipartR2Uploads) {
+        const uploaded = [];
+        for (const file of selected) {
+          if (file.size <= 5 * 1024 * 1024) {
+            const form = new FormData();
+            form.append("images", file);
+            uploaded.push(...await api("/api/assets", { method: "POST", body: form }));
+            continue;
+          }
+          if (!file.type || !["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm"].includes(file.type)) {
+            throw new Error(`Tipo de medio no admitido: ${file.name}`);
+          }
+          const key = multipartResumeKey(id);
+          let entries;
+          try { entries = JSON.parse(window.localStorage.getItem(key) || "{}"); }
+          catch { entries = {}; }
+          const identity = JSON.stringify(fileIdentity(file));
+          let saved = entries[identity];
+          if (!saved) {
+            const idempotencyKey = window.crypto.randomUUID();
+            saved = { identity: fileIdentity(file), idempotencyKey };
+            entries[identity] = saved;
+            window.localStorage.setItem(key, JSON.stringify(entries));
+          }
+          let session;
+          if (saved.assetId) {
+            try {
+              session = await api(`/api/assets/${saved.assetId}/multipart/resume`, { method: "POST", body: JSON.stringify({}) });
+            } catch (resumeError) {
+              if (![404, 409].includes(resumeError.status)) throw resumeError;
+              delete entries[identity];
+              saved = { identity: fileIdentity(file), idempotencyKey: window.crypto.randomUUID() };
+              entries[identity] = saved;
+              window.localStorage.setItem(key, JSON.stringify(entries));
+            }
+          }
+          if (!session) {
+            session = await api("/api/assets/multipart", {
+              method: "POST",
+              headers: { "Idempotency-Key": saved.idempotencyKey },
+              body: JSON.stringify({ contentId: id, contentType: file.type, size: file.size }),
+            });
+            saved.assetId = session.assetId;
+            entries[identity] = saved;
+            window.localStorage.setItem(key, JSON.stringify(entries));
+          }
+          if (session.status === "quarantined" || session.status === "clean") {
+            setMultipartProgress({ name: file.name, sent: file.size, total: file.size, scanning: true });
+            uploaded.push(await api(`/api/assets/${session.assetId}/multipart/complete`, { method: "POST" }));
+            delete entries[identity];
+            window.localStorage.setItem(key, JSON.stringify(entries));
+            continue;
+          }
+          multipartController.current = new AbortController();
+          setMultipartPaused(false);
+          setMultipartProgress({ name: file.name, sent: 0, total: file.size, scanning: false });
+          const transfer = await uploadMultipartParts({
+            file,
+            session,
+            uploadedParts: session.parts || [],
+            signal: multipartController.current.signal,
+            onProgress: (sent, total) => setMultipartProgress({ name: file.name, sent, total, scanning: false }),
+          });
+          if (transfer.paused) {
+            setMultipartPaused(true);
+            return;
+          }
+          setMultipartProgress({ name: file.name, sent: file.size, total: file.size, scanning: true });
+          const cleanAsset = await api(`/api/assets/${session.assetId}/multipart/complete`, { method: "POST" });
+          uploaded.push(cleanAsset);
+          delete entries[identity];
+          window.localStorage.setItem(key, JSON.stringify(entries));
+        }
+        assets = uploaded;
+      } else if (directR2Uploads) {
         const invalid = selected.find(
           (file) => !directMediaTypes.has(file.type) || file.size <= 0 || file.size > directMediaMaxBytes,
         );
@@ -1070,12 +1149,34 @@ function ContentEditorPage() {
         method: "PATCH",
         body: JSON.stringify({ assets: [...item.assets, ...assets] }),
       });
-      setStatus(directR2Uploads ? "Fotos subidas al almacenamiento seguro." : "Medios subidos.");
+      setStatus(multipartR2Uploads ? "Medios escaneados y listos para la publicación." : directR2Uploads ? "Fotos subidas al almacenamiento seguro." : "Medios subidos.");
       setFiles([]);
+      setMultipartProgress(null);
       load();
     } catch (e) {
+      if (e.name === "AbortError") {
+        setMultipartPaused(true);
+        return;
+      }
+      if (multipartR2Uploads && multipartProgress) {
+        setMultipartPaused(true);
+        setMultipartProgress((current) => current ? { ...current, scanning: false } : current);
+      }
       setError(e.message);
     }
+  };
+  const cancelMultipart = async () => {
+    multipartController.current?.abort();
+    const key = multipartResumeKey(id);
+    let entries;
+    try { entries = JSON.parse(window.localStorage.getItem(key) || "{}"); }
+    catch { entries = {}; }
+    for (const saved of Object.values(entries)) {
+      if (saved.assetId) await api(`/api/assets/${saved.assetId}/multipart`, { method: "DELETE" }).catch(() => undefined);
+    }
+    window.localStorage.removeItem(key);
+    setMultipartProgress(null);
+    setMultipartPaused(false);
   };
   const removeAsset = async (asset) => {
     const assetKey = asset.id || asset.url;
@@ -1207,19 +1308,28 @@ function ContentEditorPage() {
                         ? "Agregar fotos"
                         : "Agregar imágenes o videos"}
                   </strong>
-                  <small>{directR2Uploads ? "JPG, PNG o WEBP · máximo 5 MiB por foto" : "JPG, PNG, WEBP o MP4"}</small>
+                  <small>{multipartR2Uploads ? "JPG, PNG, WEBP, GIF, MP4, MOV o WebM · hasta 200 MiB" : directR2Uploads ? "JPG, PNG o WEBP · máximo 5 MiB por foto" : "JPG, PNG, WEBP o MP4"}</small>
                   <input
                     type="file"
-                    accept={directR2Uploads ? "image/jpeg,image/png,image/webp" : "image/*,video/*"}
+                    accept={multipartR2Uploads ? "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" : directR2Uploads ? "image/jpeg,image/png,image/webp" : "image/*,video/*"}
                     multiple
                     onChange={(e) => setFiles(e.target.files)}
                   />
                 </label>
               )}
               {!socialMode && (
-                <Button className="button-wide" onClick={upload} disabled={!files.length} variant="ghost" type="button">
-                  Subir medios
+                <Button className="button-wide" onClick={upload} disabled={!files.length || Boolean(multipartProgress && !multipartPaused)} variant="ghost" type="button">
+                  {multipartProgress ? (multipartProgress.scanning ? "Analizando archivo…" : multipartPaused ? "Reanudar carga" : "Subiendo…") : "Subir medios"}
                 </Button>
+              )}
+              {multipartR2Uploads && multipartProgress && (
+                <div className="multipart-upload-status" role="status" aria-live="polite">
+                  <strong>{multipartProgress.name}</strong>
+                  <progress max={multipartProgress.total || 1} value={multipartProgress.sent} />
+                  <span>{multipartProgress.scanning ? "En cuarentena: esperando resultado limpio…" : `${Math.round(100 * multipartProgress.sent / (multipartProgress.total || 1))}%`}</span>
+                  {!multipartProgress.scanning && !multipartPaused && <Button type="button" variant="ghost" onClick={() => multipartController.current?.abort()}>Pausar</Button>}
+                  {multipartProgress.scanning ? <span>El análisis está en curso; se mantiene en privado hasta confirmar.</span> : <Button type="button" variant="ghost" onClick={cancelMultipart}>Cancelar y borrar carga</Button>}
+                </div>
               )}
             </section>
 
