@@ -22,6 +22,7 @@ export async function uploadMultipartParts({
   signal,
   onProgress,
   fetchImpl = fetch,
+  getPartUploadUrl,
 }) {
   const confirmed = new Map(uploadedParts.map((part) => [part.partNumber, part]));
   let nextPart = 1;
@@ -41,15 +42,19 @@ export async function uploadMultipartParts({
         if (signal?.aborted) return;
         try {
           const digest = await sha256(part);
-          const url = session.uploadUrlTemplate.replace("{partNumber}", String(partNumber));
+          const presigned = session.partUploadMode === "presigned";
+          const grant = presigned ? await getPartUploadUrl?.(partNumber, part.size, digest) : undefined;
+          if (presigned && !grant?.url) throw new Error("No se pudo firmar la parte multipart.");
+          const url = presigned ? grant.url : session.uploadUrlTemplate.replace("{partNumber}", String(partNumber));
           const response = await fetchImpl(url, {
             method: "PUT",
-            headers: { "X-Part-Sha256": digest },
+            headers: presigned ? grant.headers : { "X-Part-Sha256": digest },
             body: part,
             signal,
           });
           if (!response.ok) throw new Error(`La parte ${partNumber} falló (${response.status}).`);
-          const result = await response.json();
+          const result = presigned ? { etag: response.headers.get("etag") } : await response.json();
+          if (!result.etag) throw new Error(`La parte ${partNumber} no devolvió ETag.`);
           confirmed.set(partNumber, { partNumber, size: part.size, etag: result.etag, sha256: digest });
           completedBytes += part.size;
           onProgress?.(completedBytes, file.size);

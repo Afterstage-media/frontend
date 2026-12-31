@@ -77,7 +77,8 @@ const workflowStages = [
 ];
 
 const directR2Uploads = import.meta.env.VITE_R2_MEDIA_UPLOADS === "true";
-const multipartR2Uploads = import.meta.env.VITE_R2_MULTIPART_UPLOADS === "true";
+const multipartMediaUploads =
+  import.meta.env.VITE_MULTIPART_MEDIA_UPLOADS === "true" || import.meta.env.VITE_R2_MULTIPART_UPLOADS === "true";
 const directMediaTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const directMediaMaxBytes = 5 * 1024 * 1024;
 
@@ -1154,7 +1155,7 @@ function ContentEditorPage() {
     try {
       const selected = [...files];
       let assets;
-      if (multipartR2Uploads) {
+      if (multipartMediaUploads) {
         const uploaded = [];
         for (const file of selected) {
           if (file.size <= 5 * 1024 * 1024) {
@@ -1231,6 +1232,14 @@ function ContentEditorPage() {
             file,
             session,
             uploadedParts: session.parts || [],
+            getPartUploadUrl:
+              session.partUploadMode === "presigned"
+                ? (partNumber, _size, sha256) =>
+                    api(`/api/assets/${session.assetId}/multipart/parts/${partNumber}/url`, {
+                      method: "POST",
+                      body: JSON.stringify({ sha256 }),
+                    })
+                : undefined,
             signal: multipartController.current.signal,
             onProgress: (sent, total) => setMultipartProgress({ name: file.name, sent, total, scanning: false }),
           });
@@ -1279,7 +1288,7 @@ function ContentEditorPage() {
         body: JSON.stringify({ assets: [...item.assets, ...assets] }),
       });
       setStatus(
-        multipartR2Uploads
+        multipartMediaUploads
           ? "Medios escaneados y listos para la publicación."
           : directR2Uploads
             ? "Fotos subidas al almacenamiento seguro."
@@ -1293,7 +1302,7 @@ function ContentEditorPage() {
         setMultipartPaused(true);
         return;
       }
-      if (multipartR2Uploads && multipartProgress) {
+      if (multipartMediaUploads && multipartProgress) {
         setMultipartPaused(true);
         setMultipartProgress((current) => (current ? { ...current, scanning: false } : current));
       }
@@ -1320,7 +1329,7 @@ function ContentEditorPage() {
   const removeAsset = async (asset) => {
     const assetKey = asset.id || asset.url;
     const message =
-      asset.storage === "r2"
+      asset.storage === "r2" || asset.storage === "s3"
         ? "¿Querés quitar esta foto de la nota? Se marcará para eliminación del almacenamiento después del período de gracia."
         : "¿Querés quitar este medio de la nota? El archivo no se borra del almacenamiento.";
     if (!window.confirm(message)) return;
@@ -1448,7 +1457,7 @@ function ContentEditorPage() {
                         : "Agregar imágenes o videos"}
                   </strong>
                   <small>
-                    {multipartR2Uploads
+                    {multipartMediaUploads
                       ? "JPG, PNG, WEBP, GIF, MP4, MOV o WebM · hasta 200 MiB"
                       : directR2Uploads
                         ? "JPG, PNG o WEBP · máximo 5 MiB por foto"
@@ -1457,7 +1466,7 @@ function ContentEditorPage() {
                   <input
                     type="file"
                     accept={
-                      multipartR2Uploads
+                      multipartMediaUploads
                         ? "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
                         : directR2Uploads
                           ? "image/jpeg,image/png,image/webp"
@@ -1485,7 +1494,7 @@ function ContentEditorPage() {
                     : "Subir medios"}
                 </Button>
               )}
-              {multipartR2Uploads && multipartProgress && (
+              {multipartMediaUploads && multipartProgress && (
                 <div className="multipart-upload-status" role="status" aria-live="polite">
                   <strong>{multipartProgress.name}</strong>
                   <progress max={multipartProgress.total || 1} value={multipartProgress.sent} />
