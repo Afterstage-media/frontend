@@ -29,6 +29,7 @@ import { AiNewsPage } from "../pages/AiNewsPage.jsx";
 import { ScrollToTop } from "../components/ScrollToTop.jsx";
 import { InstagramPreviewPage } from "../pages/InstagramPreviewPage.jsx";
 import { EditorialStandardsPage } from "../pages/EditorialStandardsPage.jsx";
+import { SecuritySessionsPage } from "../pages/SecuritySessionsPage.jsx";
 
 function AccessPage() {
   const navigate = useNavigate();
@@ -106,6 +107,14 @@ export function App() {
         <Route path="/admin/reemplazos" element={<AdminReplacementsPage />} />
         <Route path="/admin/directorio" element={<Navigate to="/directorio" replace />} />
         <Route path="/cuenta/accesos-ia" element={<AiAccessPage />} />
+        <Route
+          path="/cuenta/sesiones"
+          element={
+            <AuthGate allowedRoles={["admin", "editor", "press", "directory", "community", "auditor", "social"]}>
+              <SecuritySessionsPage />
+            </AuthGate>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Layout>

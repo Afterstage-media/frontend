@@ -1,4 +1,5 @@
 import { socialSeriesMessagesEs } from "../i18n/es-AR.dictionary.js";
+import { hasSessionHint } from "./session.js";
 
 const apiErrorMessages = {
   SOCIAL_SERIES_CONFLICT: socialSeriesMessagesEs.duplicateConflict,
@@ -16,13 +17,43 @@ export async function api(path, options = {}) {
   };
   const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "";
   const requestPath = /^https?:\/\//i.test(path) ? path : `${apiBaseUrl}${path}`;
-  const response = await fetch(requestPath, {
-    ...options,
-    headers,
-    credentials: options.credentials ?? "same-origin",
-    cache: options.cache ?? "no-store",
-  });
-  const data = await response.json().catch(() => ({}));
+  const fetchRequest = () =>
+    fetch(requestPath, {
+      ...options,
+      headers,
+      credentials: options.credentials ?? "same-origin",
+      cache: options.cache ?? "no-store",
+    });
+  let response = await fetchRequest();
+  let data = await response.json().catch(() => ({}));
+  const isSameOriginApi = !/^https?:\/\//i.test(path) && !/^https?:\/\//i.test(apiBaseUrl);
+  const hasBearer = Object.keys(headers).some((name) => name.toLowerCase() === "authorization");
+  const refreshable = isSameOriginApi && !hasBearer && !path.startsWith("/api/auth/");
+  if (refreshable && response.status === 401) {
+    const refreshed = await fetch(`${apiBaseUrl}/api/auth/refresh`, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+    }).catch(() => undefined);
+    if (refreshed?.ok || refreshed?.status === 409) {
+      if (refreshed.status === 409) await new Promise((resolve) => setTimeout(resolve, 100));
+      response = await fetchRequest();
+      data = await response.json().catch(() => ({}));
+    }
+  } else if (path === "/api/auth/session" && (data.user === null || data.needsRefresh === true) && hasSessionHint()) {
+    const refreshed = await fetch(`${apiBaseUrl}/api/auth/refresh`, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+    }).catch(() => undefined);
+    if (refreshed?.ok || refreshed?.status === 409) {
+      if (refreshed.status === 409) await new Promise((resolve) => setTimeout(resolve, 100));
+      response = await fetchRequest();
+      data = await response.json().catch(() => ({}));
+    }
+  }
   if (!response.ok) {
     const error = new Error(apiErrorMessages[data.code] || data.error || "No pudimos completar la solicitud");
     error.status = response.status;

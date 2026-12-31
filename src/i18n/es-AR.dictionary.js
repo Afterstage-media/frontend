@@ -31,6 +31,7 @@ export const mobileNavigationEs = {
   publish: "Publicar",
   replacements: "Coberturas",
   services: "Servicios",
+  securitySessions: "Sesiones activas",
   sessionClose: "Cerrar sesión",
   shield: "Seguros",
   social: "Redes",

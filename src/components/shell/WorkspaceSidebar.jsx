@@ -118,6 +118,7 @@ export function WorkspaceSidebar({ menuOpen, closeMenu, collapsedSections, setCo
             setCollapsedSections={setCollapsedSections}
           >
             {link("/cuenta/accesos-ia", "Accesos IA")}
+            {link("/cuenta/sesiones", "Sesiones activas")}
             {link("/colaborador", "Ver perfil")}
             {link("/admin/reportes", "Reportar un problema")}
           </WorkspaceSection>
