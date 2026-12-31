@@ -96,6 +96,20 @@ export function AgendaPage() {
   const [eventLimit] = useState(() => (typeof window !== "undefined" && window.innerWidth <= 600 ? 6 : 12));
   const [locationMessage, setLocationMessage] = useState("");
   const [scrollOffset, setScrollOffset] = useState(0);
+  const [weeklyAgenda, setWeeklyAgenda] = useState(null);
+  const [weeklyZone, setWeeklyZone] = useState("");
+  const [weeklyLoading, setWeeklyLoading] = useState(true);
+  const [weeklyError, setWeeklyError] = useState("");
+  const loadWeeklyAgenda = (zone = weeklyZone) => {
+    setWeeklyLoading(true);
+    setWeeklyError("");
+    const params = new URLSearchParams({ days: "7" });
+    if (zone.trim()) params.set("zone", zone.trim());
+    api(`/api/public/agenda/weekly?${params.toString()}`)
+      .then(setWeeklyAgenda)
+      .catch((e) => setWeeklyError(e.message))
+      .finally(() => setWeeklyLoading(false));
+  };
   const load = (nextFilters = filters) => {
     setLoading(true);
     setError("");
@@ -119,6 +133,7 @@ export function AgendaPage() {
   };
   useEffect(() => {
     load();
+    loadWeeklyAgenda("");
   }, []);
   useEffect(() => {
     if (queryFromUrl === filters.query) return;
@@ -202,6 +217,90 @@ export function AgendaPage() {
           <h1>Donde la escena se encuentra.</h1>
           <p>Shows, ferias, ciclos y encuentros cerca tuyo. Buscá por nombre de artista.</p>
         </div>
+      </section>
+      <section className="weekly-agenda" aria-labelledby="weekly-agenda-title">
+        <div className="weekly-agenda-heading">
+          <div>
+            <p className="eyebrow">Selección útil / Próximos 7 días</p>
+            <h2 id="weekly-agenda-title">Planificá tu semana.</h2>
+            <p>Fechas confirmadas por organizadores, salas o ticketeras. Cada enlace conserva la fuente.</p>
+          </div>
+          <form
+            className="weekly-agenda-zone"
+            onSubmit={(event) => {
+              event.preventDefault();
+              loadWeeklyAgenda();
+            }}
+          >
+            <label htmlFor="weekly-zone">Zona o ciudad</label>
+            <div>
+              <input
+                id="weekly-zone"
+                value={weeklyZone}
+                onChange={(event) => setWeeklyZone(event.target.value)}
+                placeholder="Ej. Zona Norte"
+              />
+              <Button type="submit" variant="dark">
+                Ver semana ↗
+              </Button>
+            </div>
+          </form>
+        </div>
+        {weeklyLoading ? <p className="weekly-agenda-state">Buscando fechas verificadas…</p> : null}
+        {weeklyError ? (
+          <p className="weekly-agenda-state" role="status">
+            No pudimos cargar la selección semanal. {weeklyError}
+          </p>
+        ) : null}
+        {!weeklyLoading && !weeklyError && weeklyAgenda?.selection?.length ? (
+          <div className="weekly-agenda-list">
+            {weeklyAgenda.selection.slice(0, 4).map((item) => {
+              const event = item.event;
+              const date = item.schedule?.date || event.startsAt || event.dates?.[0];
+              const time = item.schedule?.time;
+              return (
+                <article className="weekly-agenda-item" key={item.trace.eventId}>
+                  <p className="weekly-agenda-meta">
+                    {item.zone.name || event.city} ·{" "}
+                    {date
+                      ? new Date(`${date}T12:00:00`).toLocaleDateString("es-AR", {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                          timeZone: "America/Argentina/Buenos_Aires",
+                        })
+                      : "Fecha confirmada"}
+                    {time ? ` · ${time} h` : " · hora no informada"}
+                  </p>
+                  <h3>
+                    {event.artist} <span>en</span> {event.venue}
+                  </h3>
+                  <p>
+                    {event.address || event.city}
+                    {item.distanceKm !== null ? ` · ${item.distanceKm} km` : ""} ·{" "}
+                    {item.genres.length ? item.genres.join(" / ") : "Género sin dato"}
+                  </p>
+                  <p>{event.price ? `Entrada: ${event.price}` : "Precio no informado por la fuente"}</p>
+                  <a href={event.url} target="_blank" rel="noreferrer">
+                    Ver fecha y fuente {item.verification.sourceType} ↗
+                  </a>
+                </article>
+              );
+            })}
+          </div>
+        ) : null}
+        {!weeklyLoading && !weeklyError && !weeklyAgenda?.selection?.length ? (
+          <p className="weekly-agenda-state">
+            Todavía no hay suficientes eventos próximos con fuente y fecha verificadas para esta zona. No completamos la
+            semana con datos sin confirmar.
+          </p>
+        ) : null}
+        {weeklyAgenda?.generatedAt ? (
+          <small className="weekly-agenda-updated">
+            Actualizada{" "}
+            {new Date(weeklyAgenda.generatedAt).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}
+          </small>
+        ) : null}
       </section>
       <div className="agenda-results-layout has-map">
         <aside className="agenda-sidebar">

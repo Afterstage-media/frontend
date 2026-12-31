@@ -93,6 +93,116 @@
   max-width: 610px;
 }
 
+.weekly-agenda {
+  background: #e9e5db;
+  border-bottom: 2px solid #171717;
+  padding: 34px var(--gutter) 26px;
+}
+
+.weekly-agenda-heading {
+  align-items: end;
+  display: flex;
+  gap: 28px;
+  justify-content: space-between;
+  margin: 0 auto 24px;
+  max-width: 1480px;
+}
+
+.weekly-agenda-heading h2 {
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  letter-spacing: var(--tracking-tight);
+  line-height: 0.95;
+  margin: 8px 0;
+}
+
+.weekly-agenda-heading p:not(.eyebrow) {
+  margin: 0;
+  max-width: 610px;
+}
+
+.weekly-agenda-zone {
+  flex: 0 1 430px;
+}
+
+.weekly-agenda-zone label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.weekly-agenda-zone > div {
+  display: flex;
+  gap: 8px;
+}
+
+.weekly-agenda-zone input {
+  background: #fffdf8;
+  border: 1px solid #171717;
+  border-radius: 0;
+  min-width: 0;
+  padding: 10px 12px;
+  width: 100%;
+}
+
+.weekly-agenda-list {
+  display: grid;
+  gap: 1px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 auto;
+  max-width: 1480px;
+}
+
+.weekly-agenda-item {
+  background: #fffdf8;
+  border-left: 4px solid var(--color-accent);
+  padding: 16px 19px;
+}
+
+.weekly-agenda-item h3 {
+  font-size: clamp(1.15rem, 2vw, 1.65rem);
+  letter-spacing: -0.035em;
+  margin: 4px 0 7px;
+}
+
+.weekly-agenda-item h3 span {
+  color: #69645d;
+  font-weight: 400;
+}
+
+.weekly-agenda-item p {
+  margin: 5px 0;
+}
+
+.weekly-agenda-item a {
+  display: inline-block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.weekly-agenda-meta,
+.weekly-agenda-updated {
+  color: #635e57;
+  font-size: 0.78rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.weekly-agenda-state {
+  background: #fffdf8;
+  border-left: 4px solid var(--color-accent);
+  margin: 0 auto;
+  max-width: 1480px;
+  padding: 16px 19px;
+}
+
+.weekly-agenda-updated {
+  display: block;
+  margin: 12px auto 0;
+  max-width: 1480px;
+}
+
 .agenda-filters {
   align-items: end;
   background: var(--color-surface);
@@ -854,6 +964,24 @@
 }
 
 @media (max-width: 700px) {
+  .weekly-agenda {
+    padding: 28px var(--gutter-mobile) 22px;
+  }
+
+  .weekly-agenda-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 17px;
+  }
+
+  .weekly-agenda-zone {
+    flex-basis: auto;
+  }
+
+  .weekly-agenda-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .agenda-hero {
     min-height: 470px;
     padding: 70px var(--gutter-mobile) 28px;
