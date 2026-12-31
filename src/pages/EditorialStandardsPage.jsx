@@ -3,34 +3,66 @@ import { AuthGate } from "../components/AuthGate.jsx";
 import { api } from "../services/api.js";
 
 const sections = [
-  ["purpose", "Propósito", "Una frase que define para qué publicamos."],
-  ["accuracy", "Precisión", "Una regla por línea."],
-  ["writing", "Redacción", "Una regla por línea."],
-  ["images", "Imágenes", "Una regla por línea."],
-  ["finalCheck", "Control final", "Una pregunta o control por línea."],
+  ["purpose", "purpose", "Propósito", "Una frase que define para qué publicamos."],
+  ["accuracy", "accuracy", "Precisión", "Una regla por línea."],
+  ["writing", "writing", "Redacción", "Una regla por línea."],
+  ["images", "images", "Imágenes", "Una regla por línea."],
+  [
+    "visualPolicy.relevance",
+    "visualRelevance",
+    "Imagen · relevancia",
+    "¿Coincide con artista, tema y propósito de la pieza?",
+  ],
+  [
+    "visualPolicy.quality",
+    "visualQuality",
+    "Imagen · calidad y legibilidad",
+    "Resolución, encuadre y lectura en el formato de destino.",
+  ],
+  [
+    "visualPolicy.truth",
+    "visualTruth",
+    "Imagen · contexto y veracidad",
+    "Identidad, fecha, lugar y acción deben estar respaldados; explicitá incertidumbre.",
+  ],
+  [
+    "visualPolicy.provenance",
+    "visualProvenance",
+    "Imagen · procedencia y atribución",
+    "Registrá fuente y crédito cuando corresponda; no inventes permisos ni derechos.",
+  ],
+  ["finalCheck", "finalCheck", "Control final", "Una pregunta o control por línea."],
 ];
 const clone = (value) => JSON.parse(JSON.stringify(value));
-const normalize = (value) => ({
-  purpose: value.purpose.trim(),
-  accuracy: value.accuracy
+const readPath = (value, path) => path.split(".").reduce((result, key) => result?.[key], value);
+const parseLines = (value) =>
+  value
     .split("\n")
     .map((item) => item.trim())
-    .filter(Boolean),
-  writing: value.writing
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean),
-  images: value.images
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean),
-  finalCheck: value.finalCheck
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean),
-});
+    .filter(Boolean);
+const normalize = (value) => {
+  const visualPolicy = Object.fromEntries(
+    sections
+      .filter(([path]) => path.startsWith("visualPolicy."))
+      .map(([path, draftKey]) => [path.split(".")[1], value[draftKey].trim()])
+      .filter(([, rule]) => rule),
+  );
+  return {
+    purpose: value.purpose.trim(),
+    accuracy: parseLines(value.accuracy),
+    writing: parseLines(value.writing),
+    images: parseLines(value.images),
+    ...(Object.keys(visualPolicy).length ? { visualPolicy } : {}),
+    finalCheck: parseLines(value.finalCheck),
+  };
+};
 const toDraft = (value) =>
-  Object.fromEntries(sections.map(([key]) => [key, Array.isArray(value[key]) ? value[key].join("\n") : value[key]]));
+  Object.fromEntries(
+    sections.map(([path, draftKey]) => {
+      const entry = readPath(value, path);
+      return [draftKey, Array.isArray(entry) ? entry.join("\n") : (entry ?? "")];
+    }),
+  );
 const previewValue = (value) => (Array.isArray(value) ? value.map((line) => `• ${line}`).join("\n") : value);
 
 function StandardsEditor() {
@@ -43,7 +75,9 @@ function StandardsEditor() {
   const changed = useMemo(
     () =>
       current && record
-        ? sections.filter(([key]) => JSON.stringify(current[key]) !== JSON.stringify(record.standards[key]))
+        ? sections.filter(
+            ([path]) => JSON.stringify(readPath(current, path)) !== JSON.stringify(readPath(record.standards, path)),
+          )
         : [],
     [current, record],
   );
@@ -120,21 +154,21 @@ function StandardsEditor() {
       )}
       <div className="standards-layout">
         <section className="standards-form" aria-label="Editar estándares">
-          {sections.map(([key, label, hint]) => (
-            <label className="standards-field" key={key}>
+          {sections.map(([path, draftKey, label, hint]) => (
+            <label className="standards-field" key={path}>
               <span>{label}</span>
               <small>{hint}</small>
-              {key === "purpose" ? (
+              {draftKey === "purpose" || draftKey.startsWith("visual") ? (
                 <textarea
-                  rows="3"
-                  value={draft[key]}
-                  onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
+                  rows={draftKey === "purpose" ? "3" : "4"}
+                  value={draft[draftKey]}
+                  onChange={(event) => setDraft({ ...draft, [draftKey]: event.target.value })}
                 />
               ) : (
                 <textarea
-                  rows={Math.min(10, Math.max(4, draft[key].split("\n").length + 1))}
-                  value={draft[key]}
-                  onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
+                  rows={Math.min(10, Math.max(4, draft[draftKey].split("\n").length + 1))}
+                  value={draft[draftKey]}
+                  onChange={(event) => setDraft({ ...draft, [draftKey]: event.target.value })}
                 />
               )}
             </label>
@@ -144,7 +178,10 @@ function StandardsEditor() {
               type="button"
               className="button dark"
               disabled={
-                saving || !changed.length || !current.purpose || sections.slice(1).some(([key]) => !current[key].length)
+                saving ||
+                !changed.length ||
+                !current.purpose ||
+                ["accuracy", "writing", "images", "finalCheck"].some((key) => !current[key].length)
               }
               onClick={save}
             >
@@ -166,17 +203,17 @@ function StandardsEditor() {
                 revisión {record.revision + 1}
               </p>
               <ul>
-                {changed.map(([key, label]) => (
-                  <li key={key}>
+                {changed.map(([path, , label]) => (
+                  <li key={path}>
                     <strong>{label}</strong>
                     <div className="standards-diff">
                       <div>
                         <small>Actual · revisión {record.revision}</small>
-                        <pre>{previewValue(record.standards[key])}</pre>
+                        <pre>{previewValue(readPath(record.standards, path)) || "(sin configurar)"}</pre>
                       </div>
                       <div>
                         <small>Propuesto · revisión {record.revision + 1}</small>
-                        <pre>{previewValue(current[key])}</pre>
+                        <pre>{previewValue(readPath(current, path)) || "(sin configurar)"}</pre>
                       </div>
                     </div>
                   </li>
@@ -185,7 +222,8 @@ function StandardsEditor() {
             </>
           )}
           <p className="standards-safety">
-            Los controles de fuentes, atribución, permisos de imágenes y revisión editorial permanecen activos.
+            No se exige fuente oficial ni aprobación humana individual para recomendar una imagen. Evaluá pertinencia,
+            calidad, contexto y procedencia; indicá incertidumbre y no afirmes derechos sin respaldo.
           </p>
         </aside>
       </div>
