@@ -32,6 +32,7 @@ export function getMobileMenuItems({ isWorkspace, roles, can }) {
         { id: "new-post", label: text.newNote, to: "/admin/nueva", icon: "publish" },
         { id: "social", label: text.social, to: "/admin/redes", icon: "social" },
         { id: "social-series", label: text.socialSeries, to: "/admin/redes/series", icon: "social" },
+        { id: "editorial-standards", label: "Estándares editoriales", to: "/admin/estandares", icon: "manage" },
       );
     }
     if (can("admin", "editor", "press")) {

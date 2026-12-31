@@ -1,0 +1,123 @@
+.standards-page {
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 64px;
+}
+.standards-heading {
+  max-width: 760px;
+  margin-bottom: 24px;
+}
+.standards-heading h1 {
+  margin: 6px 0 10px;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(2rem, 5vw, 3.3rem);
+  line-height: 1.02;
+}
+.standards-heading > p:not(.eyebrow) {
+  max-width: 70ch;
+  color: var(--text-muted, #62615f);
+  line-height: 1.55;
+}
+.standards-meta {
+  font-size: 0.88rem;
+}
+.standards-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(270px, 0.8fr);
+  align-items: start;
+  gap: 20px;
+}
+.standards-form,
+.standards-preview {
+  border: 1px solid var(--line, #dedbd5);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  padding: clamp(16px, 3vw, 26px);
+}
+.standards-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+.standards-field > span {
+  font-weight: 700;
+}
+.standards-field small {
+  color: var(--text-muted, #62615f);
+}
+.standards-field textarea {
+  width: 100%;
+  min-height: 78px;
+  resize: vertical;
+  border: 1px solid var(--line, #c9c6c0);
+  border-radius: 9px;
+  padding: 11px 12px;
+  font: inherit;
+  line-height: 1.5;
+}
+.standards-field textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent, #6b41a6) 32%, transparent);
+  outline-offset: 1px;
+}
+.standards-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.standards-preview {
+  position: sticky;
+  top: 18px;
+}
+.standards-preview h2 {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+}
+.standards-preview ul {
+  padding-left: 20px;
+}
+.standards-preview li + li {
+  margin-top: 12px;
+}
+.standards-preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+.standards-safety {
+  border-top: 1px solid var(--line, #dedbd5);
+  padding-top: 12px;
+  font-size: 0.88rem;
+  color: var(--text-muted, #62615f);
+}
+.standards-message {
+  border-radius: 10px;
+  background: #eff6ef;
+  padding: 12px 15px;
+  margin: 12px 0;
+}
+.standards-message.error {
+  background: #fff0ed;
+  color: #7b2416;
+}
+.standards-message button {
+  margin-left: 10px;
+}
+@media (max-width: 760px) {
+  .standards-page {
+    width: min(100% - 24px, 680px);
+    padding-top: 18px;
+  }
+  .standards-layout {
+    grid-template-columns: 1fr;
+  }
+  .standards-preview {
+    position: static;
+    grid-row: 1;
+  }
+  .standards-actions .button {
+    flex: 1 1 150px;
+  }
+}
