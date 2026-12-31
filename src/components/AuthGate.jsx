@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, encryptAuthSecret } from "../services/api.js";
 import { ErrorMessage, Layout } from "./Layout.jsx";
@@ -6,6 +6,76 @@ import { Button, ButtonLink } from "./ui/Button.jsx";
 import { TextField } from "./ui/TextField.jsx";
 import { setSessionHint } from "../services/session.js";
 import { authMessagesEs } from "../i18n/es-AR.dictionary.js";
+
+let turnstileLoadPromise;
+
+const loadTurnstile = () => {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (!turnstileLoadPromise) {
+    turnstileLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.dataset.afterstageTurnstile = "true";
+      script.onload = () =>
+        window.turnstile ? resolve(window.turnstile) : reject(new Error("No se pudo cargar la verificación"));
+      script.onerror = () => reject(new Error("No se pudo cargar la verificación"));
+      document.head.appendChild(script);
+    }).catch((error) => {
+      turnstileLoadPromise = undefined;
+      throw error;
+    });
+  }
+  return turnstileLoadPromise;
+};
+
+function TurnstileChallenge({ siteKey, onToken, resetKey }) {
+  const container = useRef(null);
+  const onTokenRef = useRef(onToken);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    onTokenRef.current = onToken;
+  }, [onToken]);
+
+  useEffect(() => {
+    let active = true;
+    let widgetId;
+    setLoadError("");
+    void loadTurnstile()
+      .then((turnstile) => {
+        if (!active || !container.current) return;
+        container.current.replaceChildren();
+        widgetId = turnstile.render(container.current, {
+          sitekey: siteKey,
+          action: "login",
+          callback: (token) => onTokenRef.current(token),
+          "expired-callback": () => onTokenRef.current(""),
+          "error-callback": () => onTokenRef.current(""),
+        });
+      })
+      .catch((error) => {
+        if (active) setLoadError(error.message);
+      });
+    return () => {
+      active = false;
+      if (widgetId !== undefined && window.turnstile) window.turnstile.remove(widgetId);
+    };
+  }, [siteKey, resetKey]);
+
+  return (
+    <div className="auth-captcha" aria-label="Verificación adicional de acceso">
+      <p>Por seguridad, completá esta verificación para continuar.</p>
+      <div ref={container} />
+      {loadError && (
+        <p className="error" role="alert">
+          {loadError}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function LoginForm({ onReady, collaboratorOnly = false, showCollaborator = true }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -20,6 +90,9 @@ export function LoginForm({ onReady, collaboratorOnly = false, showCollaborator 
   const [recoverySent, setRecoverySent] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [captchaSiteKey, setCaptchaSiteKey] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const [resetToken] = useState(() => searchParams.get("reset") || "");
   useEffect(() => {
@@ -31,6 +104,9 @@ export function LoginForm({ onReady, collaboratorOnly = false, showCollaborator 
     setRecoverySent(false);
     setPassword("");
     setPasswordConfirmation("");
+    setCaptchaSiteKey("");
+    setCaptchaToken("");
+    setCaptchaResetKey((value) => value + 1);
     if (nextMode === "login") setSearchParams({});
   };
 
@@ -40,6 +116,7 @@ export function LoginForm({ onReady, collaboratorOnly = false, showCollaborator 
     setError("");
     try {
       if (registering && password !== passwordConfirmation) throw new Error("Las contraseñas no coinciden");
+      if (captchaSiteKey && !captchaToken) throw new Error("Completá la verificación adicional para continuar.");
       const encryptionKey = await api("/api/auth/public-key");
       const passwordCiphertext = await encryptAuthSecret(password, encryptionKey.publicKey);
       const result = await api(registering ? "/api/auth/register" : "/api/auth/login", {
@@ -47,13 +124,24 @@ export function LoginForm({ onReady, collaboratorOnly = false, showCollaborator 
         body: JSON.stringify(
           registering
             ? { email: identifier, keyId: encryptionKey.keyId, passwordCiphertext }
-            : { identifier, keyId: encryptionKey.keyId, passwordCiphertext },
+            : { identifier, keyId: encryptionKey.keyId, passwordCiphertext, ...(captchaToken ? { captchaToken } : {}) },
         ),
       });
       setSessionHint(true);
       window.dispatchEvent(new Event("afterstage-auth-changed"));
       onReady(result.user);
     } catch (requestError) {
+      if (requestError.status === 428 && requestError.data?.captcha?.siteKey) {
+        setCaptchaSiteKey(requestError.data.captcha.siteKey);
+        setCaptchaToken("");
+        setCaptchaResetKey((value) => value + 1);
+        setError("");
+        return;
+      }
+      if (requestError.data?.captcha?.invalid) {
+        setCaptchaToken("");
+        setCaptchaResetKey((value) => value + 1);
+      }
       setError(requestError.message);
     } finally {
       setLoading(false);
@@ -208,6 +296,14 @@ export function LoginForm({ onReady, collaboratorOnly = false, showCollaborator 
       <button className="auth-recovery-link" type="button" onClick={() => setAuthMode("recover")}>
         ¿Perdiste el acceso? Recuperá tu contraseña
       </button>
+      {captchaSiteKey && (
+        <TurnstileChallenge
+          key={captchaResetKey}
+          onToken={setCaptchaToken}
+          resetKey={captchaResetKey}
+          siteKey={captchaSiteKey}
+        />
+      )}
       {recoverySent && (
         <p className="success" role="status">
           {authMessagesEs.passwordUpdated}
