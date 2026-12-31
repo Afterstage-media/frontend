@@ -57,6 +57,7 @@ export async function api(path, options = {}) {
   if (!response.ok) {
     const error = new Error(apiErrorMessages[data.code] || data.error || "No pudimos completar la solicitud");
     error.status = response.status;
+    error.data = data;
     throw error;
   }
   return data;
