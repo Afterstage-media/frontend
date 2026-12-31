@@ -31,6 +31,7 @@ const normalize = (value) => ({
 });
 const toDraft = (value) =>
   Object.fromEntries(sections.map(([key]) => [key, Array.isArray(value[key]) ? value[key].join("\n") : value[key]]));
+const previewValue = (value) => (Array.isArray(value) ? value.map((line) => `• ${line}`).join("\n") : value);
 
 function StandardsEditor() {
   const [record, setRecord] = useState(null);
@@ -168,9 +169,16 @@ function StandardsEditor() {
                 {changed.map(([key, label]) => (
                   <li key={key}>
                     <strong>{label}</strong>
-                    <pre>
-                      {Array.isArray(current[key]) ? current[key].map((line) => `• ${line}`).join("\n") : current[key]}
-                    </pre>
+                    <div className="standards-diff">
+                      <div>
+                        <small>Actual · revisión {record.revision}</small>
+                        <pre>{previewValue(record.standards[key])}</pre>
+                      </div>
+                      <div>
+                        <small>Propuesto · revisión {record.revision + 1}</small>
+                        <pre>{previewValue(current[key])}</pre>
+                      </div>
+                    </div>
                   </li>
                 ))}
               </ul>
