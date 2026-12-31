@@ -28,6 +28,7 @@ import { RecurringSocialPage } from "../pages/RecurringSocialPage.jsx";
 import { AiNewsPage } from "../pages/AiNewsPage.jsx";
 import { ScrollToTop } from "../components/ScrollToTop.jsx";
 import { InstagramPreviewPage } from "../pages/InstagramPreviewPage.jsx";
+import { EditorialStandardsPage } from "../pages/EditorialStandardsPage.jsx";
 
 function AccessPage() {
   const navigate = useNavigate();
@@ -71,6 +72,7 @@ export function App() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/redes" element={<SocialPage />} />
         <Route path="/admin/novedades" element={<AiNewsPage />} />
+        <Route path="/admin/estandares" element={<EditorialStandardsPage />} />
         <Route path="/admin/redes/series" element={<RecurringSocialPage />} />
         <Route path="/admin/instagram" element={<InstagramSettingsPage />} />
         <Route
