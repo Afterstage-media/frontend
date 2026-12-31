@@ -61,6 +61,7 @@ export function getMobileMenuItems({ isWorkspace, roles, can }) {
     }
     if (roles?.length) items.push({ id: "ai-access", label: text.iaAccess, to: "/cuenta/accesos-ia", icon: "account" });
     items.push(
+      { id: "security-sessions", label: text.securitySessions, to: "/cuenta/sesiones", icon: "account" },
       { id: "profile", label: text.viewProfile, to: "/colaborador", icon: "account" },
       { id: "bug-reports", label: "Reportar un problema", to: "/admin/reportes", icon: "notes" },
       { id: "public-site", label: text.sitePublic, to: "/", icon: "home" },
@@ -79,6 +80,8 @@ export function getMobileMenuItems({ isWorkspace, roles, can }) {
     items.push({ id: "coverage-application", label: text.applyForCoverage, to: "/reemplazos", icon: "calendar" });
   }
   if (roles?.length) items.push({ id: "ai-access", label: text.iaAccess, to: "/cuenta/accesos-ia", icon: "account" });
+  if (roles?.length)
+    items.push({ id: "security-sessions", label: text.securitySessions, to: "/cuenta/sesiones", icon: "account" });
   if (can("admin", "editor")) {
     items.push({ id: "admin", label: text.admin, to: "/admin", icon: "manage" });
   }

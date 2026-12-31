@@ -1,0 +1,155 @@
+.security-sessions-page {
+  margin: 0 auto;
+  max-width: 1180px;
+  padding: 48px var(--gutter) 100px;
+}
+
+.security-sessions-heading {
+  align-items: end;
+  border-bottom: var(--border);
+  display: flex;
+  gap: var(--space-xl);
+  justify-content: space-between;
+  padding: 48px 0 52px;
+}
+
+.security-sessions-heading h1 {
+  font-size: clamp(3.5rem, 9vw, 7rem);
+  letter-spacing: var(--tracking-tight);
+  line-height: 0.84;
+  margin: 0 0 24px;
+}
+
+.security-sessions-heading p:not(.eyebrow) {
+  color: var(--color-muted);
+  margin: 0;
+  max-width: 56ch;
+}
+
+.security-sessions-count {
+  border-left: 1px solid var(--color-ink);
+  display: grid;
+  gap: 5px;
+  min-width: 130px;
+  padding-left: var(--space-md);
+}
+
+.security-sessions-count strong {
+  font-family: var(--font-display);
+  font-size: 4rem;
+  letter-spacing: var(--tracking-tight);
+  line-height: 0.8;
+}
+
+.security-sessions-count span {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.security-sessions-list {
+  margin-top: 54px;
+}
+
+.security-sessions-list-heading {
+  align-items: end;
+  border-bottom: var(--border);
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: var(--space-md);
+}
+
+.security-sessions-list-heading h2 {
+  font-size: clamp(1.75rem, 3vw, 2.8rem);
+  letter-spacing: var(--tracking-heading);
+  line-height: 0.95;
+  margin: 12px 0 0;
+}
+
+.security-sessions-cards {
+  display: grid;
+  gap: 14px;
+  padding-top: 20px;
+}
+
+.security-session-card {
+  align-items: center;
+  border: var(--border-soft);
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  padding: 20px;
+}
+
+.security-session-card-title {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.security-session-card h3 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+.security-session-card-copy p {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  margin: 7px 0 0;
+}
+
+.security-session-current {
+  background: var(--color-accent);
+  border: 1px solid var(--color-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  text-transform: uppercase;
+}
+
+.security-session-revoke {
+  flex: 0 0 auto;
+}
+
+.security-session-revoke:not(:disabled) {
+  color: var(--color-danger, #a33425);
+}
+
+.security-sessions-empty,
+.security-sessions-notice {
+  border-left: 2px solid var(--color-accent);
+  margin: 20px 0 0;
+  padding: 14px 16px;
+}
+
+.security-sessions-empty {
+  color: var(--color-muted);
+}
+
+.security-sessions-notice {
+  color: var(--color-ink);
+}
+
+@media (max-width: 680px) {
+  .security-sessions-page {
+    padding-top: 22px;
+  }
+
+  .security-sessions-heading {
+    align-items: start;
+    flex-direction: column;
+    padding: 44px 0 34px;
+  }
+
+  .security-sessions-count {
+    min-width: auto;
+  }
+
+  .security-session-card {
+    align-items: start;
+    flex-direction: column;
+  }
+}

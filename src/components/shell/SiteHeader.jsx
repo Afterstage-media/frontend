@@ -101,6 +101,7 @@ export function SiteHeader({
               {can("admin", "editor", "community") && <NavLink to="/publicar">Publicar</NavLink>}
               {can("admin", "editor", "press", "community", "social") && <NavLink to="/reemplazos">Reemplazos</NavLink>}
               {roles?.length > 0 && <NavLink to="/cuenta/accesos-ia">Accesos IA</NavLink>}
+              {roles?.length > 0 && <NavLink to="/cuenta/sesiones">Sesiones</NavLink>}
               {can("admin", "editor") && (
                 <NavLink className="nav-admin-link" to="/admin">
                   Admin ↗
