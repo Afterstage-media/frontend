@@ -296,6 +296,118 @@ function AdminDashboard({ actor }) {
               <span>Publicaciones medidas · muestra de la ventana</span>
             </article>
           </div>
+          {instagramGrowth.editorialReview && (
+            <section className="admin-library" aria-label="Cobertura de revisión editorial automática">
+              <div className="admin-library-heading">
+                <div>
+                  <p className="eyebrow">Control editorial automático</p>
+                  <h3>Revisión registrada para piezas del flujo diario.</h3>
+                  <p className="muted">
+                    La cobertura usa decisiones actuales ligadas a su revisión. La latencia compara la primera
+                    disponibilidad de esa revisión con la hora de dictamen.
+                  </p>
+                </div>
+              </div>
+              <div className="metrics-grid admin-metrics">
+                <article className="metric-card">
+                  <strong>
+                    {instagramGrowth.editorialReview.coveragePercent === null
+                      ? "Sin muestra"
+                      : `${instagramGrowth.editorialReview.coveragePercent.toFixed(1)}%`}
+                  </strong>
+                  <span>Cobertura actual</span>
+                  <small>
+                    {instagramGrowth.editorialReview.reviewed} revisadas de {instagramGrowth.editorialReview.eligible}{" "}
+                    elegibles
+                  </small>
+                </article>
+                <article className="metric-card">
+                  <strong>
+                    {instagramGrowth.editorialReview.medianLatencyMs === null
+                      ? "Sin muestra"
+                      : `${(instagramGrowth.editorialReview.medianLatencyMs / 60_000).toFixed(1)} min`}
+                  </strong>
+                  <span>Mediana de latencia</span>
+                  <small>{instagramGrowth.editorialReview.latencySamples} revisiones con timestamps comparables</small>
+                </article>
+                <article className="metric-card">
+                  <strong>{instagramGrowth.editorialReview.accepted}</strong>
+                  <span>Dictámenes aceptados · revisión vigente</span>
+                </article>
+                <article className="metric-card">
+                  <strong>{instagramGrowth.editorialReview.rejected}</strong>
+                  <span>Dictámenes rechazados · revisión vigente</span>
+                </article>
+              </div>
+              {instagramGrowth.editorialReview.reasons.length > 0 && (
+                <ul className="admin-list" aria-label="Motivos de los últimos dictámenes">
+                  {instagramGrowth.editorialReview.reasons.map((entry) => (
+                    <li key={`${entry.decision}-${entry.reason}`}>
+                      <strong>{entry.decision}</strong> · {entry.reason}{" "}
+                      <small>
+                        (n={entry.samples}; vigentes={entry.currentSamples})
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {instagramGrowth.editorialReview.cohorts.length > 0 && (
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Cohorte</th>
+                        <th>Elegibles</th>
+                        <th>Revisadas</th>
+                        <th>Cobertura</th>
+                        <th>Rechazadas</th>
+                        <th>Latencia mediana</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {instagramGrowth.editorialReview.cohorts.map((cohort, index) => (
+                        <tr key={`${JSON.stringify(cohort)}-${index}`}>
+                          <td>
+                            {Object.entries(cohort)
+                              .filter(
+                                ([key]) =>
+                                  ![
+                                    "eligible",
+                                    "reviewed",
+                                    "coveragePercent",
+                                    "accepted",
+                                    "rejected",
+                                    "latencySamples",
+                                    "medianLatencyMs",
+                                  ].includes(key),
+                              )
+                              .map(([key, value]) => `${key}: ${value}`)
+                              .join(" · ")}
+                          </td>
+                          <td>{cohort.eligible}</td>
+                          <td>{cohort.reviewed}</td>
+                          <td>
+                            {cohort.coveragePercent === null ? "Sin muestra" : `${cohort.coveragePercent.toFixed(1)}%`}
+                          </td>
+                          <td>{cohort.rejected}</td>
+                          <td>
+                            {cohort.medianLatencyMs === null
+                              ? "Sin muestra"
+                              : `${(cohort.medianLatencyMs / 60_000).toFixed(1)} min`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="muted">
+                {instagramGrowth.editorialReview.historyCompleteness === "latest_decision_only"
+                  ? "El registro conserva solo la última decisión por pieza. Rechazos previos, regeneraciones y correcciones no se estiman; sus conteos históricos están sin disponibilidad."
+                  : "Historial completo de revisión disponible."}
+              </p>
+            </section>
+          )}
           {instagramGrowth.cohorts?.length > 0 ? (
             <div className="admin-table-wrap">
               <table className="admin-table">
