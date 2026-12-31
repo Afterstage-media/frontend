@@ -165,6 +165,7 @@ function AdminDashboard({ actor }) {
   const [statusFilter, setStatusFilter] = useState("");
   const [channelFilter, setChannelFilter] = useState("all");
   const [instagramMetrics, setInstagramMetrics] = useState(null);
+  const [instagramGrowth, setInstagramGrowth] = useState(null);
   const [authorized, setAuthorized] = useState(() => hasSessionHint());
   const load = () => {
     setLoading(true);
@@ -182,6 +183,9 @@ function AdminDashboard({ actor }) {
       load();
       api("/api/metrics/instagram")
         .then(setInstagramMetrics)
+        .catch(() => undefined);
+      api("/api/metrics/instagram/growth?days=30&limit=50")
+        .then(setInstagramGrowth)
         .catch(() => undefined);
     }
   }, [authorized]);
@@ -261,6 +265,114 @@ function AdminDashboard({ actor }) {
             <strong>{instagramMetrics.posts}</strong>
             <span>Posts medidos</span>
           </article>
+        </section>
+      )}
+      {instagramGrowth && (
+        <section className="admin-library" aria-label="Aprendizajes editoriales de Instagram">
+          <div className="admin-library-heading">
+            <div>
+              <p className="eyebrow">Medición editorial · últimos {instagramGrowth.days} días</p>
+              <h2>Qué está funcionando y qué probar.</h2>
+              <p className="muted">
+                Lectura al {new Date(instagramGrowth.asOf).toLocaleString("es-AR")}. Cohortes con n pequeño son señales
+                para explorar, no conclusiones.
+              </p>
+            </div>
+          </div>
+          <div className="metrics-grid admin-metrics">
+            {instagramGrowth.followers.changes.map((change) => (
+              <article className="metric-card" key={change.window}>
+                <strong>{change.net === null ? "Sin comparación" : `${change.net > 0 ? "+" : ""}${change.net}`}</strong>
+                <span>Seguidores netos · {change.window}</span>
+                <small>
+                  {change.from
+                    ? `Desde ${new Date(change.from).toLocaleString("es-AR")}`
+                    : "Falta lectura base comparable"}
+                </small>
+              </article>
+            ))}
+            <article className="metric-card">
+              <strong>{instagramGrowth.total}</strong>
+              <span>Publicaciones medidas · muestra de la ventana</span>
+            </article>
+          </div>
+          {instagramGrowth.cohorts?.length > 0 ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Cohorte</th>
+                    <th>Edad</th>
+                    <th>n alcance</th>
+                    <th>Mediana alcance</th>
+                    <th>Shares / 100</th>
+                    <th>Saves / 100</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {instagramGrowth.cohorts.flatMap((cohort) =>
+                    cohort.windows.map((window) => (
+                      <tr key={`${JSON.stringify(cohort)}-${window.window}`}>
+                        <td>
+                          {Object.entries(cohort)
+                            .filter(([key]) => key !== "windows")
+                            .map(([key, value]) => `${key}: ${value}`)
+                            .join(" · ")}
+                        </td>
+                        <td>{window.window}</td>
+                        <td>{window.n}</td>
+                        <td>{window.medianReach ?? "Sin dato"}</td>
+                        <td>
+                          {window.sharesPer100Reach.medianPer100Reach === null
+                            ? "Sin dato"
+                            : window.sharesPer100Reach.medianPer100Reach.toFixed(1)}
+                        </td>
+                        <td>
+                          {window.savesPer100Reach.medianPer100Reach === null
+                            ? "Sin dato"
+                            : window.savesPer100Reach.medianPer100Reach.toFixed(1)}
+                        </td>
+                      </tr>
+                    )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="muted">
+              Todavía no hay metadata editorial suficiente para comparar pilares, temas o ciudades.
+            </p>
+          )}
+          <div className="admin-cards">
+            {instagramGrowth.items.slice(0, 8).map((item) => (
+              <article className="admin-card" key={item.id}>
+                <div>
+                  <p className="eyebrow">
+                    {item.publicationState} · {item.format} · {item.editorial?.pillar ?? "Pilar sin etiquetar"}
+                  </p>
+                  <h3>{item.title}</h3>
+                  <p>{item.editorial?.hypothesis || "Hipótesis pendiente de registrar."}</p>
+                  {item.editorial?.experiment && (
+                    <p>
+                      <strong>Experimento:</strong> {item.editorial.experiment}
+                    </p>
+                  )}
+                  <p>
+                    <strong>Siguiente paso:</strong>{" "}
+                    {item.editorial?.nextStep || "Registrar una hipótesis editorial y comparar en la próxima lectura."}
+                  </p>
+                  <small>
+                    Publicada {new Date(item.publishedAt).toLocaleString("es-AR")} · última lectura{" "}
+                    {item.latest?.fetchedAt ? new Date(item.latest.fetchedAt).toLocaleString("es-AR") : "sin lectura"}
+                  </small>
+                </div>
+              </article>
+            ))}
+          </div>
+          <p className="muted">
+            Solo se muestran métricas observadas por Meta. El alcance de publicaciones no se suma como usuarios únicos;
+            visitas, clics y atribución no disponibles no se estiman.
+          </p>
         </section>
       )}
       <section className="admin-library">
